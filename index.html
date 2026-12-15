@@ -91,7 +91,7 @@ onSnapshot(doc(db,"settings","level"),s=>{S.level=s.data()||null;render()},fail)
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function ai(prompt){
   const k=localStorage.getItem("gkey")||S.config.key; if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w zakładce Ustawienia.");
-  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-2.5-flash";
+  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-3.5-flash-lite";
   for(let i=0;i<3;i++){
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.3}})});
     const j=await r.json();
@@ -189,7 +189,7 @@ function viewTeacher(){
     }).join(""):'<div class="card mut">Brak wyników.</div>');
   }else{
     const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"";
-    b='<div class="card"><h2>Klucz Gemini na tym urządzeniu</h2><div class="mut" style="margin-bottom:10px">Klucz zapisze się tylko w tej przeglądarce/telefonie i będzie używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API (z aistudio.google.com)</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-2.5-flash"><div class="row"><button class="btn" data-act="saveDev">Zapisz na tym urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h2>Klucz wspólny (w bazie)</h2><div class="mut" style="margin-bottom:10px">Używany na urządzeniach, które nie mają własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'" placeholder="AIza..."><label>Nazwa modelu</label><input id="s_model" value="'+esc(S.config.model||"gemini-2.5-flash")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>';
+    b='<div class="card"><h2>Klucz Gemini na tym urządzeniu</h2><div class="mut" style="margin-bottom:10px">Klucz zapisze się tylko w tej przeglądarce/telefonie i będzie używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API (z aistudio.google.com)</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><div class="row"><button class="btn" data-act="saveDev">Zapisz na tym urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h2>Klucz wspólny (w bazie)</h2><div class="mut" style="margin-bottom:10px">Używany na urządzeniach, które nie mają własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'" placeholder="AIza..."><label>Nazwa modelu</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>';
   }
   return header()+b+nav();
 }
@@ -242,7 +242,7 @@ async function checkQuest(){
       const out=await ai(p);
       (out.results||[]).forEach(o=>{const r=results.find(x=>x.id===o.id);if(r&&["correct","typo","wrong"].includes(o.status)){r.status=o.status;r.explanation=o.explanation||""}});
       tips=out.tips||"";
-    }catch(e){S.err=e.message;btn.disabled=false;btn.textContent="Sprawdź z AI";$("#fb").insertAdjacentHTML("afterbegin",'<div class="err">'+esc(e.message)+'</div>');return}
+    }catch(e){S.err=e.message;btn.disabled=false;btn.textContent="Sprawdź z AI";document.querySelectorAll(".err").forEach(x=>x.remove());$("#fb").insertAdjacentHTML("afterbegin",'<div class="err">'+esc(e.message)+'</div>');return}
   }
   S.view.done=true;
   const errors=results.filter(r=>r.status==="typo"||r.status==="wrong").length;
@@ -296,7 +296,7 @@ document.addEventListener("click",async e=>{
   else if(act==="comment"){await updateDoc(doc(db,"attempts",id),{teacherComment:$("#c_"+id).value});el.textContent="Zapisano ✓"}
   else if(act==="saveDev"){const k=$("#d_key").value.trim(),m=$("#d_model").value.trim();k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");el.textContent="Zapisano ✓";setTimeout(()=>render(true),800)}
   else if(act==="clearDev"){localStorage.removeItem("gkey");localStorage.removeItem("gmodel");render(true)}
-  else if(act==="saveCfg"){await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-2.5-flash"});el.textContent="Zapisano ✓"}
+  else if(act==="saveCfg"){await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite"});el.textContent="Zapisano ✓"}
   else if(act==="relevel"){el.textContent="AI liczy...";await estimateLevel();render(true)}
   }catch(er){S.busy=false;S.err=er.message;render(true)}
 });
