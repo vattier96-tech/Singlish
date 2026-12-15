@@ -90,8 +90,8 @@ onSnapshot(doc(db,"settings","level"),s=>{S.level=s.data()||null;render()},fail)
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function ai(prompt){
-  const k=S.config.key; if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w zakładce Ustawienia.");
-  const m=S.config.model||"gemini-2.5-flash";
+  const k=localStorage.getItem("gkey")||S.config.key; if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w zakładce Ustawienia.");
+  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-2.5-flash";
   for(let i=0;i<3;i++){
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.3}})});
     const j=await r.json();
@@ -156,7 +156,7 @@ function header(){
   return '<header><div class="logo">Singlish</div><div>'+(lab?'<span class="chip">'+lab+'</span> <button class="btn sec sm" data-act="switch">Zmień profil</button>':'')+'</div></header>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function viewHome(){
-  return header()+'<div class="card"><h2>Cześć! Kim dziś jesteś?</h2><div class="mut">Uczysz się angielskiego przez piosenki, a AI pomaga w ćwiczeniach.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Zadania na dziś</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return header()+'<div class="card"><h2>Cześć! Kim dziś jesteś?</h2><div class="mut">Uczysz się angielskiego przez piosenki, a AI pomaga w ćwiczeniach.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function levelCard(){
   const L=S.level;
@@ -188,7 +188,8 @@ function viewTeacher(){
       return '<div class="card"><h3>'+esc(a.songTitle)+'</h3><div class="mut">'+new Date(a.createdAt).toLocaleString("pl-PL")+' · czas '+mmss(a.seconds)+' · błędy <b>'+effErrors(a)+'/'+rs.length+'</b> · trudność wg nauczyciela <span class="stars">'+stars(a.difficulty)+'</span> · wg ucznia '+(a.rating?'<span class="stars">'+stars(a.rating)+'</span>':'—')+'</div><div class="fb correct" style="margin-top:10px"><b>Wskazówki AI:</b> '+esc(a.tips)+'</div><details><summary>Szczegóły luk i ręczna korekta</summary>'+rs.map(r=>{const st=effStatus(a,r);return '<div class="fb '+(st==="correct"?"correct":st==="typo"?"typo":"")+'"><b>'+esc(r.answer)+'</b> · uczeń: <i>'+esc(r.given||"(puste)")+'</i> '+(a.overrides&&a.overrides[r.id]?'<span class="badge new">poprawione ręcznie</span>':'')+(r.explanation?'<div class="mut">'+esc(r.explanation)+'</div>':'')+'<button class="btn sec sm" style="margin-top:6px" data-act="override" data-id="'+a.id+'" data-gap="'+r.id+'">'+(st==="correct"?"Uznaj za błąd":"Uznaj za poprawne")+'</button></div>'}).join("")+'<label>Komentarz nauczyciela</label><textarea id="c_'+a.id+'" style="min-height:70px">'+esc(a.teacherComment||"")+'</textarea><button class="btn sm" data-act="comment" data-id="'+a.id+'">Zapisz komentarz</button></details></div>';
     }).join(""):'<div class="card mut">Brak wyników.</div>');
   }else{
-    b='<div class="card"><h2>Ustawienia AI</h2><label>Klucz Gemini API (z aistudio.google.com)</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'" placeholder="AIza..."><label>Nazwa modelu</label><input id="s_model" value="'+esc(S.config.model||"gemini-2.5-flash")+'"><div class="mut" style="margin-bottom:12px">Jeśli pojawi się błąd modelu lub limitu, wpisz inny model z darmowej listy w AI Studio (np. wersję Flash-Lite).</div><button class="btn" data-act="saveCfg">Zapisz</button></div>';
+    const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"";
+    b='<div class="card"><h2>Klucz Gemini na tym urządzeniu</h2><div class="mut" style="margin-bottom:10px">Klucz zapisze się tylko w tej przeglądarce/telefonie i będzie używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API (z aistudio.google.com)</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-2.5-flash"><div class="row"><button class="btn" data-act="saveDev">Zapisz na tym urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h2>Klucz wspólny (w bazie)</h2><div class="mut" style="margin-bottom:10px">Używany na urządzeniach, które nie mają własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'" placeholder="AIza..."><label>Nazwa modelu</label><input id="s_model" value="'+esc(S.config.model||"gemini-2.5-flash")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>';
   }
   return header()+b+nav();
 }
@@ -257,7 +258,7 @@ document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
   const act=el.dataset.act,id=el.dataset.id;
   try{
-  if(act==="pickStudent"){S.role="student";localStorage.setItem("role","student");S.view={name:"list"};render(true)}
+  if(act==="pickStudent"){const p=prompt("Podaj PIN:");if(p===PIN){S.role="student";localStorage.setItem("role","student");S.view={name:"list"};render(true)}else if(p!==null)alert("Zły PIN")}
   else if(act==="pickTeacher"){const p=prompt("Podaj PIN nauczyciela:");if(p===PIN){S.role="teacher";localStorage.setItem("role","teacher");render(true)}else if(p!==null)alert("Zły PIN")}
   else if(act==="switch"){stopQuest();S.role="";localStorage.removeItem("role");S.view={name:"list"};S.err="";render(true)}
   else if(act==="tab"){S.tab=id;S.err="";render(true)}
@@ -293,6 +294,8 @@ document.addEventListener("click",async e=>{
     const d=el.closest("details");render(true);
   }
   else if(act==="comment"){await updateDoc(doc(db,"attempts",id),{teacherComment:$("#c_"+id).value});el.textContent="Zapisano ✓"}
+  else if(act==="saveDev"){const k=$("#d_key").value.trim(),m=$("#d_model").value.trim();k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");el.textContent="Zapisano ✓";setTimeout(()=>render(true),800)}
+  else if(act==="clearDev"){localStorage.removeItem("gkey");localStorage.removeItem("gmodel");render(true)}
   else if(act==="saveCfg"){await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-2.5-flash"});el.textContent="Zapisano ✓"}
   else if(act==="relevel"){el.textContent="AI liczy...";await estimateLevel();render(true)}
   }catch(er){S.busy=false;S.err=er.message;render(true)}
