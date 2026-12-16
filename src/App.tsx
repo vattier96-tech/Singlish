@@ -27,7 +27,7 @@ function App() {
   const [section, setSection] = useState<Section>('Start')
   const [teacherMode, setTeacherMode] = useState(localStorage.getItem('role') === 'teacher')
   const [legacyHtml, setLegacyHtml] = useState('')
-  useEffect(() => { fetch('https://raw.githubusercontent.com/vattier96-tech/Singlish/5110ab5a524bc30a1b4e693640c0b36c82dda0c6/index.html').then(r => { if (!r.ok) throw new Error('Nie udało się pobrać zachowanego modułu lekcji.'); return r.text() }).then(setLegacyHtml).catch(e => setLegacyHtml('<div style="padding:20px;color:#ffd9e2">' + e.message + '</div>')) }, [])
+  useEffect(() => { fetch('https://raw.githubusercontent.com/vattier96-tech/Singlish/5110ab5a524bc30a1b4e693640c0b36c82dda0c6/index.html').then(r => { if (!r.ok) throw new Error('Nie udało się pobrać zachowanego modułu lekcji.'); return r.text() }).then(html => setLegacyHtml(html.replace('</style>', '.wrap{max-width:100%;padding:14px 0}.logo{display:none}header{justify-content:flex-end;margin-bottom:10px}</style>'))).catch(e => setLegacyHtml('<div style="padding:20px;color:#ffd9e2">' + e.message + '</div>')) }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -67,7 +67,7 @@ function App() {
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Otwórz menu"><Menu /></button>
           <div className="breadcrumb">Twoja przestrzeń <ChevronRight size={15} /> <strong>{section}</strong></div>
           <div className="top-actions">
-            <button className="teacher-switch" onClick={() => { const next = !teacherMode; if (next) { const pin = window.prompt('Podaj PIN nauczyciela:'); if (pin !== '1998') { if (pin !== null) window.alert('Nieprawidłowy PIN.'); return }; localStorage.setItem('role', 'teacher') } else { localStorage.removeItem('role') }; setTeacherMode(next) }}>
+            <button className="teacher-switch" onClick={() => { const next = !teacherMode; const pin = window.prompt(next ? 'Podaj PIN nauczyciela:' : 'Podaj PIN ucznia:'); if (pin !== '1998') { if (pin !== null) window.alert('Nieprawidłowy PIN.'); return }; localStorage.setItem('role', next ? 'teacher' : 'student'); setTeacherMode(next) }}>
               <span className={`switch-track ${teacherMode ? 'on' : ''}`}><span /></span>
               <GraduationCap size={17} /> <span>{teacherMode ? 'Tryb nauczyciela' : 'Tryb ucznia'}</span>
             </button>
