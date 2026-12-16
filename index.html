@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Singlish">
 <meta name="theme-color" content="#090a17">
-<title>Singlish v2</title>
+<title>Singlish v2.1</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <style>
 :root{--bg:#090a17;--c1:rgba(255,255,255,.055);--ln:rgba(255,255,255,.09);--tx:#f1f2ff;--mut:#9ba1c7;--a:#8b5cf6;--b:#22d3ee;--p:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
@@ -251,7 +251,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name):"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.1</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name):"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -260,10 +260,10 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się angielskiego przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.1</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się angielskiego przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2</span></div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.1</span></div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
 }
 function taskCard(t){
   const b=best(t),k=KIND[t.type]||KIND.song,n=t.type==="song"?t.gaps.length:(t.items||[]).length;
@@ -551,7 +551,7 @@ const inp=(f,label,ph,type)=>'<label>'+label+'</label><input data-cr="'+f+'" '+(
 const selc=(f,label,opts)=>'<label>'+label+'</label><select data-cr="'+f+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(S.cr[f])===String(o[0])?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>';
 function crView(){
   const c=S.cr,K=[["song","🎵 Piosenka"],["vocab","📚 Słówka"],["grammar","✏️ Gramatyka"],["translate","🌍 Tłumaczenia"]];
-  let h='<div class="card"><h2>Kreator zadań</h2><div class="chips">'+K.map(k=>'<button class="chip '+(c.kind===k[0]?"on":"")+'" data-act="crKind" data-id="'+k[0]+'">'+k[1]+'</button>').join("")+'</div>'+inp("title","Tytuł zadania",c.kind==="song"?"np. Ed Sheeran - Perfect":"np. Słówka: podróże");
+  let h='<div class="card"><h2>'+(c.editId?"✏️ Edycja zadania":"Kreator zadań")+'</h2>'+(c.editId?'<div class="mut" style="margin-bottom:10px">Zmień dane i zapisz. Dotychczasowe wyniki uczniów zostają bez zmian.</div>':'<div class="chips">'+K.map(k=>'<button class="chip '+(c.kind===k[0]?"on":"")+'" data-act="crKind" data-id="'+k[0]+'">'+k[1]+'</button>').join("")+'</div>')+inp("title","Tytuł zadania",c.kind==="song"?"np. Ed Sheeran - Perfect":"np. Słówka: podróże");
   if(c.kind==="song"){
     h+=inp("url","Link YouTube","https://www.youtube.com/watch?v=...")+'<label>Tekst piosenki (wklej ręcznie)</label><textarea data-cr="text" placeholder="Wklej tekst...">'+esc(c.text)+'</textarea>'
       +'<div class="row">'+selc("mode","Typ ćwiczenia",[["gaps","Wpisywanie słów"],["choice","Wybór z listy"]])+selc("gapMode","Wybór luk",[["auto","Automatycznie (AI)"],["manual","Ręcznie (klikam słowa)"]])+(c.gapMode==="auto"?selc("n","Liczba luk",[8,12,16,20,25].map(x=>[x,x])):"")+'</div>';
@@ -567,12 +567,12 @@ function crView(){
       h+='<label>'+f+'</label><textarea data-cr="manual" style="min-height:160px">'+esc(c.manual)+'</textarea>';
     }
   }
-  h+='<div class="row">'+selc("diff","Trudność",[1,2,3,4,5].map(n=>[n,n+" – "+stars(n)]))+'<div><label>Dzień zadania</label><input type="date" data-cr="date" value="'+esc(c.date)+'"></div></div><label>Dla kogo?</label><div class="chips" style="margin-top:6px"><button class="chip '+(!c.assigned.length?"on":"")+'" data-act="assignAll">Wszyscy</button>'+S.students.map(s=>'<button class="chip '+(c.assigned.includes(s.id)?"on":"")+'" data-act="assign" data-id="'+s.id+'">'+s.emoji+' '+esc(s.name)+'</button>').join("")+'</div><button class="btn full" data-act="createTask" '+(S.tmp.crBusy?"disabled":"")+'>'+(S.tmp.crBusy?"AI tworzy ćwiczenie...":"Utwórz zadanie")+'</button></div>';
+  h+='<div class="row">'+selc("diff","Trudność",[1,2,3,4,5].map(n=>[n,n+" – "+stars(n)]))+'<div><label>Dzień zadania</label><input type="date" data-cr="date" value="'+esc(c.date)+'"></div></div><label>Dla kogo?</label><div class="chips" style="margin-top:6px"><button class="chip '+(!c.assigned.length?"on":"")+'" data-act="assignAll">Wszyscy</button>'+S.students.map(s=>'<button class="chip '+(c.assigned.includes(s.id)?"on":"")+'" data-act="assign" data-id="'+s.id+'">'+s.emoji+' '+esc(s.name)+'</button>').join("")+'</div><button class="btn full" data-act="createTask" '+(S.tmp.crBusy?"disabled":"")+'>'+(S.tmp.crBusy?"Zapisuję...":(c.editId?"Zapisz zmiany":"Utwórz zadanie"))+'</button>'+(c.editId?'<button class="btn sec full" data-act="cancelEdit" style="margin-top:8px">Anuluj edycję</button>':'')+'</div>';
   return h;
 }
 function tTasks(){
   const all=tasks().sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
-  return crView()+'<div class="card"><h2>Wszystkie zadania ('+all.length+')</h2>'+(all.length?all.map(t=>{const k=KIND[t.type]||KIND.song,as=(t.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy";const n=t.type==="song"?t.gaps.length:(t.items||[]).length;return'<div class="task"><div class="ti">'+k[0]+'</div><div class="tb"><b>'+esc(t.title)+'</b><div class="mut">'+k[1]+' · '+t.date+' · '+n+' poz. · '+esc(as)+'</div></div><div style="display:flex;gap:6px;flex:none"><button class="btn sec sm" data-act="dup" data-id="'+t.id+'" data-type="'+t.type+'">Na dziś</button><button class="btn danger sm" data-act="delTask" data-id="'+t.id+'" data-type="'+t.type+'">✕</button></div></div>'}).join(""):'<div class="mut">Brak zadań.</div>')+'</div>';
+  return crView()+'<div class="card"><h2>Wszystkie zadania ('+all.length+')</h2>'+(all.length?all.map(t=>{const k=KIND[t.type]||KIND.song,as=(t.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy";const n=t.type==="song"?t.gaps.length:(t.items||[]).length;return'<div class="task"><div class="ti">'+k[0]+'</div><div class="tb"><b>'+esc(t.title)+'</b><div class="mut">'+k[1]+' · '+t.date+' · '+n+' poz. · '+esc(as)+'</div></div><div style="display:flex;gap:6px;flex:none"><button class="btn sm" data-act="editTask" data-id="'+t.id+'" data-type="'+t.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="dup" data-id="'+t.id+'" data-type="'+t.type+'">Na dziś</button><button class="btn danger sm" data-act="delTask" data-id="'+t.id+'" data-type="'+t.type+'">✕</button></div></div>'}).join(""):'<div class="mut">Brak zadań.</div>')+'</div>';
 }
 function tPanel(){
   const unrev=S.attempts.filter(a=>!a.reviewed&&a.studentId).length;
@@ -626,10 +626,12 @@ async function createTask(){
       if(c.gapMode==="manual"){
         const picks=Object.keys(c.picks).map(k=>k.split(":").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
         if(picks.length<3)throw new Error("Wybierz co najmniej 3 słowa na luki.");
-        gaps=addOptions(picks.map((p,i)=>({id:"g"+i,line:p[0],tok:p[1],answer:tokens(lines[p[0]])[p[1]].core})));
+        gaps=picks.map((p,i)=>({id:"g"+i,line:p[0],tok:p[1],answer:(tokens(lines[p[0]])[p[1]]||{core:""}).core})).filter(g=>g.answer);
+        if(c.editId){const old=(getTask(c.editId,"song")||{gaps:[]}).gaps;gaps.forEach(g=>{const o=old.find(x=>x.line===g.line&&x.tok===g.tok&&x.answer===g.answer);if(o&&o.options)g.options=o.options})}
+        gaps=addOptions(gaps);
       }else gaps=await makeGaps(lines,Number(c.n),base.difficulty,c.level);
       if(!gaps.length)throw new Error("Nie udało się utworzyć luk.");
-      await addDoc(collection(db,"songs"),{...base,ytId:yid,lines,gaps,mode:c.mode});
+      await saveTask("songs",{...base,ytId:yid,lines,gaps,mode:c.mode});
     }else{
       let items=[];
       if(c.gapMode==="auto")items=await genSet(c.kind,c.topic,Number(c.count),c.level);
@@ -640,11 +642,16 @@ async function createTask(){
         else items=L.map(l=>{const p=l.split("|").map(x=>x.trim());return p.length>=2?{pl:p[0],en:p[1]}:null}).filter(Boolean);
       }
       if(!items.length)throw new Error("Nie udało się utworzyć pozycji. Sprawdź format.");
-      await addDoc(collection(db,"sets"),{...base,kind:c.kind,items});
+      await saveTask("sets",{...base,kind:c.kind,items});
     }
-    S.cr={...newCr(),kind:c.kind,assigned:c.assigned};toast("Zadanie utworzone ✓");
+    S.cr=c.editId?newCr():{...newCr(),kind:c.kind,assigned:c.assigned};toast(c.editId?"Zmiany zapisane ✓":"Zadanie utworzone ✓");
   }catch(e){S.err=e.message}
   S.tmp.crBusy=false;render(true);
+}
+
+async function saveTask(coll,data){
+  const c=S.cr;
+  if(c.editId){delete data.createdAt;await updateDoc(doc(db,coll,c.editId),data)}else await addDoc(collection(db,coll),data);
 }
 
 function render(force){
@@ -676,6 +683,15 @@ document.addEventListener("keydown",e=>{
   else if(id==="cin"&&!e.shiftKey){e.preventDefault();document.querySelector('[data-act="tsend"]').click()}
 });
 const getTask=(id,type)=>type==="song"?S.songs.find(x=>x.id===id):S.sets.find(x=>x.id===id);
+function startEdit(id,type){
+  const t=getTask(id,type);if(!t)return;
+  const c={...newCr(),editId:id,editType:type,kind:type,title:t.title,diff:String(t.difficulty||3),date:t.date,assigned:[...(t.assignedTo||[])],gapMode:"manual"};
+  if(type==="song"){c.url="https://www.youtube.com/watch?v="+t.ytId;c.text=t.lines.join("\n");c.mode=t.mode||"gaps";c.n=String(t.gaps.length);t.gaps.forEach(g=>{c.picks[g.line+":"+g.tok]=true})}
+  else if(type==="vocab")c.manual=t.items.map(i=>i.en+" - "+i.pl+(i.ex?" - "+i.ex:"")).join("\n");
+  else if(type==="grammar")c.manual=t.items.map(i=>[i.q,i.answer,(i.options||[]).filter(o=>o!==i.answer).join(", "),i.explanation||""].join(" | ")).join("\n");
+  else c.manual=t.items.map(i=>i.pl+" | "+i.en).join("\n");
+  S.cr=c;S.tpage="tasks";S.tstu="";render(true);window.scrollTo(0,0);
+}
 
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-act]");if(!el)return;
@@ -721,6 +737,8 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"editTask":startEdit(id,el.dataset.type);break;
+      case"cancelEdit":S.cr=newCr();render(true);break;
       case"dup":{const t=getTask(id,el.dataset.type);const d={...t};delete d.id;delete d.type;d.date=today();d.createdAt=Date.now();await addDoc(collection(db,el.dataset.type==="song"?"songs":"sets"),d);toast("Skopiowano na dziś ✓");break}
       case"delTask":if(confirm("Usunąć to zadanie?"))await deleteDoc(doc(db,el.dataset.type==="song"?"songs":"sets",id));break;
       case"openStu":S.tpage="students";S.tstu=id;render(true);window.scrollTo(0,0);break;
