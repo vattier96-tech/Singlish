@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   AudioLines, BookOpen, ChartNoAxesColumnIncreasing, House, Library,
-  ListMusic, Music2, Play, Plus, Search, Settings, Sparkles, Users,
+  ListMusic, Music2, Play, Settings, Sparkles, Users,
   GraduationCap, ChevronRight, Flame, Trophy, Clock3, Headphones,
   CircleHelp, Bell, Menu, X
 } from 'lucide-react'
