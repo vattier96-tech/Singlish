@@ -17,8 +17,6 @@ const navItems: { label: Section; icon: typeof House }[] = [
   { label: 'Ustawienia', icon: Settings },
 ]
 
-const lessons: { title: string; artist: string; level: string; color: string; tag: string; time: string }[] = []
-
 function App() {
   const [section, setSection] = useState<Section>('Start')
   const [teacherMode, setTeacherMode] = useState(localStorage.getItem('role') === 'teacher')
