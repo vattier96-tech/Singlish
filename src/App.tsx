@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AudioLines, BookOpen, ChartNoAxesColumnIncreasing, House, Library,
   ListMusic, Music2, Play, Settings, Sparkles, Users,
@@ -25,7 +25,9 @@ const lessons = [
 
 function App() {
   const [section, setSection] = useState<Section>('Start')
-  const [teacherMode, setTeacherMode] = useState(false)
+  const [teacherMode, setTeacherMode] = useState(localStorage.getItem('role') === 'teacher')
+  const [legacyHtml, setLegacyHtml] = useState('')
+  useEffect(() => { fetch('https://raw.githubusercontent.com/vattier96-tech/Singlish/5110ab5a524bc30a1b4e693640c0b36c82dda0c6/index.html').then(r => { if (!r.ok) throw new Error('Nie udało się pobrać zachowanego modułu lekcji.'); return r.text() }).then(setLegacyHtml).catch(e => setLegacyHtml('<div style="padding:20px;color:#ffd9e2">' + e.message + '</div>')) }, [])
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -65,7 +67,7 @@ function App() {
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Otwórz menu"><Menu /></button>
           <div className="breadcrumb">Twoja przestrzeń <ChevronRight size={15} /> <strong>{section}</strong></div>
           <div className="top-actions">
-            <button className="teacher-switch" onClick={() => setTeacherMode(!teacherMode)}>
+            <button className="teacher-switch" onClick={() => { const next = !teacherMode; if (next) { const pin = window.prompt('Podaj PIN nauczyciela:'); if (pin !== '1998') { if (pin !== null) window.alert('Nieprawidłowy PIN.'); return }; localStorage.setItem('role', 'teacher') } else { localStorage.removeItem('role') }; setTeacherMode(next) }}>
               <span className={`switch-track ${teacherMode ? 'on' : ''}`}><span /></span>
               <GraduationCap size={17} /> <span>{teacherMode ? 'Tryb nauczyciela' : 'Tryb ucznia'}</span>
             </button>
@@ -121,13 +123,11 @@ function App() {
               </section>
             </>
           ) : (
-            <section className="placeholder-page">
-              <div className="placeholder-icon"><ListMusic size={28} /></div>
-              <p className="eyebrow">SINGLISH / {section.toUpperCase()}</p>
-              <h1>{section}</h1>
-              <p>Ten obszar przygotujemy w kolejnych krokach. Najpierw budujemy solidne podstawy aplikacji.</p>
-              {teacherMode && <div className="teacher-notice"><GraduationCap size={18} /> Tryb nauczyciela jest włączony. Narzędzia nauczyciela dodamy w kolejnym etapie.</div>}
-              <button className="primary-button" onClick={() => setSection('Start')}><House size={17} /> Wróć na start</button>
+            <section className="legacy-workspace">
+              <div className="legacy-heading">
+                <div><p className="eyebrow">SINGLISH / {section.toUpperCase()}</p><h1>{section}</h1><p>Twoje prawdziwe utwory, ćwiczenia i narzędzia nauczyciela — zachowane z poprzedniej wersji.</p></div>
+              </div>
+              {legacyHtml ? <iframe key={section + '-' + teacherMode} title="Singlish — lekcje i panel nauczyciela" srcDoc={legacyHtml} /> : <div className="legacy-loading">Ładowanie zachowanego modułu Singlish…</div>}
             </section>
           )}
           <footer className="page-footer"><span>© 2026 Singlish</span><span>Made to learn differently <span className="footer-heart">♥</span></span></footer>
