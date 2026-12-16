@@ -19,7 +19,6 @@ h1,h2,h3{margin:0 0 10px}h2{font-size:20px}h3{font-size:16px}
 .btn.danger{background:rgba(251,113,133,.14);border:1px solid var(--bad);color:var(--bad);box-shadow:none}
 .btn.full{width:100%}
 .btn:disabled{opacity:.5}
-.btn.on{outline:2px solid var(--b);background:linear-gradient(135deg,rgba(34,211,238,.4),rgba(139,92,246,.4))}
 input,textarea,select{width:100%;background:rgba(0,0,0,.32);border:1px solid var(--ln);border-radius:13px;color:var(--tx);padding:12px;font-size:16px;font-family:inherit;margin:4px 0 12px;outline:none}
 input:focus,textarea:focus,select:focus{border-color:var(--a)}
 textarea{min-height:120px;resize:vertical}
@@ -51,14 +50,7 @@ label{font-size:12px;color:var(--mut);letter-spacing:.3px}
 .day{flex:none;width:54px;text-align:center;padding:9px 0;border-radius:16px;background:var(--c1);border:1px solid var(--ln);cursor:pointer;font-size:12px;color:var(--mut)}
 .day b{display:block;font-size:17px;color:var(--tx)}.day.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-color:transparent}.day.on b{color:#fff}.day i{display:block;height:5px;width:5px;border-radius:50%;margin:4px auto 0;background:transparent}.day.dn i{background:var(--ok)}
 .player{position:relative;padding-top:56.25%;border-radius:18px;overflow:hidden;background:#000;margin-bottom:12px}.player div,.player iframe{position:absolute;inset:0;width:100%;height:100%}
-.pwrap{position:sticky;top:0;z-index:15;padding-top:calc(6px + env(safe-area-inset-top));background:linear-gradient(var(--bg) 88%,transparent);margin:0 -4px}
-.pwrap .player{max-width:360px;margin:0 auto 8px}
-.lyrics{line-height:2.5;font-size:17px}.lyrics .ln{min-height:14px;padding:0 8px;border-radius:12px;transition:background .2s}
-.lyrics .ln.cur{background:rgba(139,92,246,.24);box-shadow:inset 3px 0 0 var(--b)}
-.lyrics .ln.lock{background:rgba(251,191,36,.18);box-shadow:inset 3px 0 0 var(--warn)}
-.lyrics .w{cursor:pointer;border-radius:6px}.lyrics .w:active{background:rgba(34,211,238,.25)}
-.lt{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}
-.lb{border:0;background:var(--c1);color:var(--tx);border-radius:8px;font-size:12px;padding:3px 7px;cursor:pointer}
+.lyrics{line-height:2.5;font-size:17px}.lyrics .ln{min-height:14px}.lyrics .w{cursor:pointer;border-radius:6px}.lyrics .w:active{background:rgba(34,211,238,.25)}
 .gap{display:inline-block;width:auto;margin:0 2px;padding:3px 8px;font-size:16px;border-radius:10px;text-align:center;border:0;border-bottom:2px solid var(--a)}
 select.gap{padding:3px 4px;max-width:46vw}
 .gap.correct{border-color:var(--ok);background:rgba(52,211,153,.14)}.gap.typo{border-color:var(--warn);background:rgba(251,191,36,.14)}.gap.wrong{border-color:var(--bad);background:rgba(251,113,133,.14)}
@@ -73,7 +65,7 @@ select.gap{padding:3px 4px;max-width:46vw}
 .err{background:rgba(251,113,133,.14);border:1px solid var(--bad);padding:12px;border-radius:13px;margin-bottom:12px;font-size:14px}
 .chat{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}.msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:15px;line-height:1.5;white-space:pre-wrap}
 .msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--a),#6366f1)}.msg.model{align-self:flex-start;background:var(--c1);border:1px solid var(--ln)}
-.bars{display:flex;align-items:flex-end;gap:5px;height:90px;margin:18px 0 8px}.bars div{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--b),var(--a));min-height:3px;position:relative}.bars div span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:9px;color:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:90px;margin:8px 0}.bars div{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--b),var(--a));min-height:3px;position:relative}.bars div span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:9px;color:var(--mut)}
 .lbl{display:flex;gap:5px;font-size:9px;color:var(--mut)}.lbl span{flex:1;text-align:center}
 .hero{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}.hero .card{text-align:center;padding:36px 14px;cursor:pointer}.hero .em{font-size:48px}
 .pick{cursor:pointer;border-radius:6px;padding:1px 2px}.pick.on{background:rgba(139,92,246,.55)}
