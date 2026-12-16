@@ -17,11 +17,7 @@ const navItems: { label: Section; icon: typeof House }[] = [
   { label: 'Ustawienia', icon: Settings },
 ]
 
-const lessons = [
-  { title: 'Blinding Lights', artist: 'The Weeknd', level: 'A2', color: 'pink', tag: 'Uzupełnianie tekstu', time: '8 min' },
-  { title: 'As It Was', artist: 'Harry Styles', level: 'B1', color: 'blue', tag: 'Słownictwo', time: '10 min' },
-  { title: 'Flowers', artist: 'Miley Cyrus', level: 'A2', color: 'orange', tag: 'Słuchanie', time: '7 min' },
-]
+const lessons: { title: string; artist: string; level: string; color: string; tag: string; time: string }[] = []
 
 function App() {
   const [section, setSection] = useState<Section>('Start')
@@ -107,15 +103,11 @@ function App() {
                 <button className="text-button" onClick={() => setSection('Muzyka')}>Zobacz wszystkie <ChevronRight size={16} /></button>
               </section>
 
-              <section className="lesson-grid">
-                {lessons.map((lesson, index) => (
-                  <article className="lesson-card" key={lesson.title}>
-                    <div className={`cover cover-${lesson.color}`}><span className="cover-index">0{index + 1}</span><div className="cover-glyph">{index === 0 ? '✳' : index === 1 ? '◒' : '✿'}</div><span className="cover-word">SING<span>LISH</span></span><button className="cover-play" onClick={() => setSection('Nauka')} aria-label={`Rozpocznij ${lesson.title}`}><Play size={17} fill="currentColor" /></button></div>
-                    <div className="lesson-info"><div className="lesson-meta"><span>{lesson.tag}</span><b>{lesson.level}</b></div><h3>{lesson.title}</h3><p>{lesson.artist}</p><div className="lesson-bottom"><span><Clock3 size={14} /> {lesson.time}</span><button onClick={() => setSection('Nauka')}>Rozpocznij <ChevronRight size={15} /></button></div></div>
-                  </article>
-                ))}
-              </section>
-
+              <div className="home-empty">
+                <div className="banner-icon"><Library size={23} /></div>
+                <div><strong>Twoje prawdziwe utwory są w bibliotece</strong><p>Otwórz Muzykę, aby przejść do zapisanych piosenek i ćwiczeń z dotychczasowej bazy.</p></div>
+                <button className="outline-button" onClick={() => setSection('Muzyka')}>Otwórz bibliotekę <ChevronRight size={16} /></button>
+              </div>
               <section className="bottom-banner">
                 <div className="banner-icon"><Library size={23} /></div>
                 <div><strong>Twoja muzyczna biblioteka czeka</strong><p>Wybieraj utwory, odkrywaj słowa i buduj własny słownik.</p></div>
