@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// GitHub Pages publishes this project under /Singlish/
+// Relative asset paths work reliably on GitHub Pages project sites.
 export default defineConfig({
-  base: '/Singlish/',
+  base: './',
   plugins: [react(), tailwindcss()],
 })
