@@ -18,6 +18,7 @@ const dayAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDa
 const mmss=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
 const stars=n=>"★".repeat(n)+"☆".repeat(Math.max(0,5-n));
 const DAY=864e5;
+const cleanLyrics=t=>String(t).replace(/\r/g,"").split("\n").filter(l=>!/^\s*\[.*\]\s*$/.test(l)).join("\n").replace(/\n{3,}/g,"\n\n").trim();
 const dObj=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const addDays=(s,n)=>{const x=dObj(s);x.setDate(x.getDate()+n);return x.toLocaleDateString("sv-SE")};
 const weekStart=s=>addDays(s,-((dObj(s).getDay()+6)%7));
@@ -36,7 +37,7 @@ const langOf=x=>LANGS[(x&&x.lang)||"en"]||LANGS.en;
 const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
-const newCr=()=>({rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
+const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
 const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
@@ -169,7 +170,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3.1</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -178,7 +179,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3.1</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -472,7 +473,7 @@ function crView(){
   let h='<div class="card"><h2>'+(c.editId?"✏️ Edycja zadania":"Kreator zadań")+'</h2>'+(c.editId?'<div class="mut" style="margin-bottom:10px">Zmień dane i zapisz. Dotychczasowe wyniki uczniów zostają bez zmian.</div>':'<div class="chips">'+K.map(k=>'<button class="chip '+(c.kind===k[0]?"on":"")+'" data-act="crKind" data-id="'+k[0]+'">'+k[1]+'</button>').join("")+'</div>')+inp("title","Tytuł zadania",c.kind==="song"?"np. Ed Sheeran - Perfect":"np. Słówka: podróże");
   h+=selc("lang","Język nauki",Object.keys(LANGS).map(k=>[k,LANGS[k].flag+" "+LANGS[k].n]));
   if(c.kind==="song"){
-    h+=inp("url","Link YouTube","https://www.youtube.com/watch?v=...")+'<label>Tekst piosenki (wklej ręcznie)</label><textarea data-cr="text" placeholder="Wklej tekst...">'+esc(c.text)+'</textarea>'
+    h+=inp("url","Link YouTube","https://www.youtube.com/watch?v=...")+'<label>Szukaj tekstu w bazie LRCLIB (tytuł i wykonawca)</label><div class="row nw"><input data-cr="sq" value="'+esc(c.sq||c.title)+'" placeholder="np. perfect ed sheeran" style="flex:3"><button class="btn sec" data-act="findLyrics" style="flex:none;margin:4px 0 12px" '+(S.tmp.lrBusy?"disabled":"")+'>'+(S.tmp.lrBusy?"Szukam...":"🔍 Znajdź tekst")+'</button></div>'+(c.found?(c.found.length?'<div class="mut" style="margin-bottom:6px">Wybierz właściwy wynik:</div>'+c.found.map((f,i)=>'<div class="task" style="margin-bottom:8px"><div class="tb"><b>'+esc(f.trackName)+' — '+esc(f.artistName)+'</b><div class="mut">'+esc(f.albumName||"")+' · '+mmss(f.duration||0)+' · „'+esc(f.plainLyrics.split("\n").filter(Boolean).slice(0,2).join(" / "))+'…"</div></div><button class="btn sm" data-act="useLyric" data-id="'+i+'">Użyj</button></div>').join(""):'<div class="mut" style="margin-bottom:10px">Nie znaleziono tekstu. Wklej go ręcznie poniżej.</div>'):'')+'<label>Tekst piosenki (wklej ręcznie lub wstaw z wyszukiwarki)</label><textarea data-cr="text" placeholder="Wklej tekst...">'+esc(c.text)+'</textarea>'
       +'<div class="row">'+selc("mode","Typ ćwiczenia",[["gaps","Wpisywanie słów"],["choice","Wybór z listy"]])+selc("gapMode","Wybór luk",[["auto","Automatycznie (AI)"],["manual","Ręcznie (klikam słowa)"]])+(c.gapMode==="auto"?selc("n","Liczba luk",[8,12,16,20,25].map(x=>[x,x])):"")+'</div>';
     if(c.gapMode==="manual"){
       const lines=c.text.replace(/\r/g,"").split("\n");
@@ -678,6 +679,8 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"findLyrics":{const q=(S.cr.sq||S.cr.title||"").trim();if(!q){alert("Wpisz tytuł i wykonawcę.");break}S.tmp.lrBusy=true;S.err="";render(true);try{const r=await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(q));if(!r.ok)throw new Error("Wyszukiwarka tekstów jest chwilowo niedostępna ("+r.status+").");const j=await r.json();S.cr.found=(Array.isArray(j)?j:[]).filter(x=>x.plainLyrics&&!x.instrumental).slice(0,8)}catch(er){S.err=er.message}S.tmp.lrBusy=false;render(true);break}
+      case"useLyric":{const f=(S.cr.found||[])[Number(id)];if(!f)break;S.cr.text=cleanLyrics(f.plainLyrics);if(!S.cr.title.trim())S.cr.title=f.artistName+" - "+f.trackName;S.cr.found=null;S.cr.picks={};toast("Tekst wstawiony — przejrzyj go przed zapisem ✓");render(true);break}
       case"rep":{const w=Number(id),a=S.cr.rep,i=a.indexOf(w);if(i>=0)a.splice(i,1);else a.push(w);render(true);break}
       case"calNav":{const n=Number(id);if(S.cal.mode==="week")S.cal.sel=addDays(S.cal.sel,7*n);else{const d=dObj(S.cal.sel.slice(0,8)+"01");d.setMonth(d.getMonth()+n);S.cal.sel=d.toLocaleDateString("sv-SE")}render(true);break}
       case"calToday":S.cal.sel=today();render(true);break;

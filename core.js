@@ -18,6 +18,7 @@ const dayAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDa
 const mmss=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
 const stars=n=>"★".repeat(n)+"☆".repeat(Math.max(0,5-n));
 const DAY=864e5;
+const cleanLyrics=t=>String(t).replace(/\r/g,"").split("\n").filter(l=>!/^\s*\[.*\]\s*$/.test(l)).join("\n").replace(/\n{3,}/g,"\n\n").trim();
 const dObj=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const addDays=(s,n)=>{const x=dObj(s);x.setDate(x.getDate()+n);return x.toLocaleDateString("sv-SE")};
 const weekStart=s=>addDays(s,-((dObj(s).getDay()+6)%7));
@@ -36,7 +37,7 @@ const langOf=x=>LANGS[(x&&x.lang)||"en"]||LANGS.en;
 const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
-const newCr=()=>({rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
+const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
 const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
