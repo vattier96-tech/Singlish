@@ -101,29 +101,61 @@ async function estimateLevel(sid){
   await updateDoc(doc(db,"students",sid),{level:LEVELS.includes(o.level)?o.level:"A1",levelComment:o.comment||"",levelAt:Date.now()});
 }
 async function startReview(){
-  const q=dueVocab().slice(0,12);
+  const q=dueVocab().slice(0,15);
   if(!q.length){toast("Brak słówek do powtórki 🎉");return}
-  S.rev={q:q.map(v=>v.id),i:0,ok:0,bad:0,ans:null,t0:Date.now(),log:[]};S.page="review";render(true);
+  S.rev={q:q.map(v=>({id:v.id,need:0,wrongs:0})),total:q.length,doneN:0,i:0,firstOk:0,wrongN:0,mastered:0,ans:null,t0:Date.now(),log:[],finished:false};S.page="review";render(true);
   for(const v of q){if(!v.pl){try{const d=await lookup(v.word);await updateDoc(doc(db,"vocab",v.id),{pl:d.pl,pos:d.pos||"",ex:d.examples||[]})}catch(e){}}}
   render(true);
 }
+const IVD=[0,0,1,3,7,16];
 async function revAnswer(val,skip){
-  const R=S.rev,v=S.vocab.find(x=>x.id===R.q[R.i]);
+  const R=S.rev,c=R.q[R.i],v=S.vocab.find(x=>x.id===c.id);
   const a=norm(val),b=norm(v.word);let ok=!skip&&a===b,near=false;
   if(!ok&&!skip&&a&&b.length>4&&lev(a,b)===1){ok=true;near=true}
-  R.ans={ok,near};R.ok+=ok?1:0;R.bad+=ok?0:1;R.log.push({id:v.id,answer:v.word,given:skip?"":val,status:ok?"correct":"wrong"});
-  const box=ok?Math.min(5,(v.box||1)+1):1,iv=[0,1,2,4,8,16];
-  updateDoc(doc(db,"vocab",v.id),{box,due:ok?Date.now()+iv[box]*DAY:Date.now()+10*60000,ok:(v.ok||0)+(ok?1:0),bad:(v.bad||0)+(ok?0:1)}).catch(()=>{});
+  R.log.push({id:v.id,answer:v.word,given:skip?"":val,status:ok?"correct":"wrong"});
+  let upd,msg="";
+  if(ok){
+    if(c.wrongs===0){
+      R.firstOk++;c.done=true;
+      const nb=(v.box||1)+1;
+      if(nb>5){upd={mastered:true,box:5};R.mastered++;msg="Opanowane — to słówko wylatuje z listy powtórek 🎉"}
+      else{upd={box:nb,due:Date.now()+IVD[nb]*DAY};msg="Wróci za "+IVD[nb]+" "+(IVD[nb]===1?"dzień":"dni")+"."}
+    }else{
+      c.need--;
+      if(c.need<=0){c.done=true;upd={box:2,due:Date.now()+DAY};msg="Utrwalone! Wróci jutro."}
+      else{upd={};msg="Dobrze! Jeszcze "+c.need+"× dla utrwalenia."}
+    }
+    upd.ok=(v.ok||0)+1;
+  }else{
+    c.wrongs++;c.need=3;R.wrongN++;
+    upd={box:1,due:Date.now()+10*60000,bad:(v.bad||0)+1,lapses:(v.lapses||0)+1,mastered:false};
+    msg="Zostaje w puli — wróci jeszcze 3 razy w tej powtórce.";
+  }
+  R.ans={ok,near,msg};
+  if(c.done)R.doneN++;
+  updateDoc(doc(db,"vocab",v.id),upd).catch(()=>{});
   render(true);
 }
 async function revNext(){
-  const R=S.rev;R.i++;R.ans=null;
-  if(R.i>=R.q.length){
-    const n=R.q.length,pct=R.ok/n,sec=Math.round((Date.now()-R.t0)/1000);
-    addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"review",taskId:"adhoc:review",title:"Powtórka słówek",lang:myCode(),difficulty:3,seconds:sec,hints:0,results:R.log.map(r=>({...r,explanation:"",category:"słownictwo"})),errors:R.bad,total:n,score:R.ok*10,maxScore:n*10,stars:pct>=.9?5:pct>=.75?4:pct>=.55?3:pct>=.35?2:pct>=.15?1:0,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()}).catch(()=>{});
-    updateDoc(doc(db,"students",S.sid),{xpExtra:increment(R.ok*5)}).catch(()=>{});
-  }
+  const R=S.rev,c=R.q[R.i];R.ans=null;
+  if(c&&c.done)R.i++;
+  else if(c){R.q.splice(R.i,1);R.q.splice(Math.min(R.q.length,R.i+3),0,c)}
+  if(R.i>=R.q.length)await finishReview();
   render(true);
+}
+async function revKnow(){
+  const R=S.rev,c=R.q[R.i];
+  await updateDoc(doc(db,"vocab",c.id),{mastered:true,box:5});
+  R.q.splice(R.i,1);R.doneN++;R.mastered++;R.total=Math.max(R.total,R.doneN);
+  if(R.i>=R.q.length)await finishReview();
+  render(true);
+}
+async function finishReview(){
+  const R=S.rev;if(R.finished)return;R.finished=true;R.i=R.q.length;
+  if(!R.log.length)return;
+  const n=R.total,pct=R.firstOk/Math.max(1,n),sec=Math.round((Date.now()-R.t0)/1000);
+  addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"review",taskId:"adhoc:review",title:"Powtórka słówek",lang:myCode(),difficulty:3,seconds:sec,hints:0,results:R.log.map(r=>({...r,explanation:"",category:"słownictwo"})),errors:R.wrongN,total:R.log.length,score:R.firstOk*10,maxScore:n*10,stars:pct>=.9?5:pct>=.75?4:pct>=.55?3:pct>=.35?2:pct>=.15?1:0,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()}).catch(()=>{});
+  updateDoc(doc(db,"students",S.sid),{xpExtra:increment(R.firstOk*5)}).catch(()=>{});
 }
 function cmpSpeech(exp,heard){
   const e=norm(exp).split(" ").filter(Boolean),h=norm(heard).split(" ").filter(Boolean);

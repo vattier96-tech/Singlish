@@ -30,7 +30,7 @@ const ytId=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const wid=w=>String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu,"_");
 const lev=(a,b)=>{const m=[];for(let i=0;i<=a.length;i++){m[i]=[i]}for(let j=0;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]};
-const KIND={song:["🎵","Piosenka"],vocab:["📚","Słownictwo"],grammar:["✏️","Gramatyka"],translate:["🌍","Tłumaczenia"],review:["🔁","Powtórka"],pron:["🎤","Wymowa"]};
+const KIND={song:["🎵","Piosenka"],vocab:["📚","Słownictwo"],grammar:["✏️","Gramatyka"],translate:["🌍","Tłumaczenia"],review:["🔁","Powtórka"],path:["🦉","Kurs"],pron:["🎤","Wymowa"]};
 const RANKS=[[0,"Debiutant"],[1500,"Fan"],[4000,"Performer"],[8000,"Gwiazda"],[15000,"Superstar"],[30000,"Legenda"]];
 const LANGS={en:{n:"angielski",g:"angielskiego",adv:"po angielsku",flag:"🇬🇧",sr:"en-US"},es:{n:"hiszpański",g:"hiszpańskiego",adv:"po hiszpańsku",flag:"🇪🇸",sr:"es-ES"},de:{n:"niemiecki",g:"niemieckiego",adv:"po niemiecku",flag:"🇩🇪",sr:"de-DE"},fr:{n:"francuski",g:"francuskiego",adv:"po francusku",flag:"🇫🇷",sr:"fr-FR"},it:{n:"włoski",g:"włoskiego",adv:"po włosku",flag:"🇮🇹",sr:"it-IT"},pt:{n:"portugalski",g:"portugalskiego",adv:"po portugalsku",flag:"🇵🇹",sr:"pt-PT"}};
 const langOf=x=>LANGS[(x&&x.lang)||"en"]||LANGS.en;
@@ -38,11 +38,11 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
-sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");
+sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");
 onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3200)};
@@ -61,7 +61,7 @@ const kindOf=a=>a.kind||"song";
 function xpOf(sid){const m={};S.attempts.forEach(a=>{if(a.studentId!==sid||String(a.taskId).startsWith("adhoc"))return;if(m[a.taskId]==null||a.score>m[a.taskId])m[a.taskId]=a.score});const st=stu(sid);return Object.values(m).reduce((x,y)=>x+y,0)+((st&&st.xpExtra)||0)}
 function rankOf(xp){let i=0;RANKS.forEach((r,k)=>{if(xp>=r[0])i=k});const n=RANKS[i+1];return{name:RANKS[i][1],from:RANKS[i][0],next:n?n[0]:null}}
 function streakOf(sid){const d=new Set(S.attempts.filter(a=>a.studentId===sid).map(a=>a.day));let n=0,i=d.has(today())?0:1;while(d.has(dayAgo(i))){n++;i++}return n}
-const dueVocab=()=>S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode()&&v.due<=Date.now()).sort((a,b)=>a.due-b.due);
+const dueVocab=()=>S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode()&&!v.mastered&&v.due<=Date.now()).sort((a,b)=>a.due-b.due);
 const starRow=(n,mega)=>mega?'<span class="mega">👑 MEGASTAR</span>':'<span class="stars">'+stars(n)+'</span>';
 
 function scoreFrom(res,secs,hints){

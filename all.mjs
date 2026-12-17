@@ -30,7 +30,7 @@ const ytId=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const wid=w=>String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu,"_");
 const lev=(a,b)=>{const m=[];for(let i=0;i<=a.length;i++){m[i]=[i]}for(let j=0;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]};
-const KIND={song:["🎵","Piosenka"],vocab:["📚","Słownictwo"],grammar:["✏️","Gramatyka"],translate:["🌍","Tłumaczenia"],review:["🔁","Powtórka"],pron:["🎤","Wymowa"]};
+const KIND={song:["🎵","Piosenka"],vocab:["📚","Słownictwo"],grammar:["✏️","Gramatyka"],translate:["🌍","Tłumaczenia"],review:["🔁","Powtórka"],path:["🦉","Kurs"],pron:["🎤","Wymowa"]};
 const RANKS=[[0,"Debiutant"],[1500,"Fan"],[4000,"Performer"],[8000,"Gwiazda"],[15000,"Superstar"],[30000,"Legenda"]];
 const LANGS={en:{n:"angielski",g:"angielskiego",adv:"po angielsku",flag:"🇬🇧",sr:"en-US"},es:{n:"hiszpański",g:"hiszpańskiego",adv:"po hiszpańsku",flag:"🇪🇸",sr:"es-ES"},de:{n:"niemiecki",g:"niemieckiego",adv:"po niemiecku",flag:"🇩🇪",sr:"de-DE"},fr:{n:"francuski",g:"francuskiego",adv:"po francusku",flag:"🇫🇷",sr:"fr-FR"},it:{n:"włoski",g:"włoskiego",adv:"po włosku",flag:"🇮🇹",sr:"it-IT"},pt:{n:"portugalski",g:"portugalskiego",adv:"po portugalsku",flag:"🇵🇹",sr:"pt-PT"}};
 const langOf=x=>LANGS[(x&&x.lang)||"en"]||LANGS.en;
@@ -38,11 +38,11 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
-sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");
+sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");
 onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3200)};
@@ -61,7 +61,7 @@ const kindOf=a=>a.kind||"song";
 function xpOf(sid){const m={};S.attempts.forEach(a=>{if(a.studentId!==sid||String(a.taskId).startsWith("adhoc"))return;if(m[a.taskId]==null||a.score>m[a.taskId])m[a.taskId]=a.score});const st=stu(sid);return Object.values(m).reduce((x,y)=>x+y,0)+((st&&st.xpExtra)||0)}
 function rankOf(xp){let i=0;RANKS.forEach((r,k)=>{if(xp>=r[0])i=k});const n=RANKS[i+1];return{name:RANKS[i][1],from:RANKS[i][0],next:n?n[0]:null}}
 function streakOf(sid){const d=new Set(S.attempts.filter(a=>a.studentId===sid).map(a=>a.day));let n=0,i=d.has(today())?0:1;while(d.has(dayAgo(i))){n++;i++}return n}
-const dueVocab=()=>S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode()&&v.due<=Date.now()).sort((a,b)=>a.due-b.due);
+const dueVocab=()=>S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode()&&!v.mastered&&v.due<=Date.now()).sort((a,b)=>a.due-b.due);
 const starRow=(n,mega)=>mega?'<span class="mega">👑 MEGASTAR</span>':'<span class="stars">'+stars(n)+'</span>';
 
 function scoreFrom(res,secs,hints){
@@ -170,16 +170,16 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3.1</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v4</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
-  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
+  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["path","🦉","Kurs"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
   const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page);
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3.1</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v4</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -239,7 +239,7 @@ function sProgress(){
   const st=me(),xp=xpOf(S.sid),rk=rankOf(xp),A=myAtt(),vm=S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode());
   const tot=A.reduce((s,a)=>s+(a.seconds||0),0);
   const bestList=tasks().filter(forMe).map(t=>({t,b:best(t)})).filter(x=>x.b).sort((a,b)=>b.b.score-a.b.score).slice(0,8);
-  return '<h2>Twoje postępy</h2><div class="card glow"><div class="row c nw"><div style="flex:none"><div class="mut">Poziom wg AI</div><div class="big" style="font-size:40px">'+lvlOf(st)+'</div></div><div style="flex:3;font-size:14px;line-height:1.5">'+(st.levelComment?esc(st.levelComment):'<span class="mut">Poziom pojawi się po kilku ukończonych zadaniach.</span>')+'</div></div></div><div class="stats"><div class="stat"><b>'+xp+'</b><span>XP · '+rk.name+'</span></div><div class="stat"><b>'+streakOf(S.sid)+'🔥</b><span>dni z rzędu</span></div><div class="stat"><b>'+Math.round(tot/60)+'</b><span>minut nauki</span></div><div class="stat"><b>'+vm.filter(v=>v.box>=4).length+'/'+vm.length+'</b><span>słówek opanowanych</span></div></div><div class="card"><h3>Czas nauki</h3>'+barsHtml(S.sid)+'</div>'+(bestList.length?'<div class="card"><h3>🏆 Twoje rekordy</h3>'+bestList.map(x=>'<div class="row c nw" style="margin-bottom:8px"><div style="flex:3"><b>'+esc(x.t.title)+'</b></div><div style="flex:none;text-align:right">'+starRow(x.b.stars,x.b.mega)+'<div class="mut">'+x.b.score+' pkt</div></div></div>').join("")+'</div>':'')+analysisHtml(st)+planCard(st);
+  return '<h2>Twoje postępy</h2><div class="card glow"><div class="row c nw"><div style="flex:none"><div class="mut">Poziom wg AI</div><div class="big" style="font-size:40px">'+lvlOf(st)+'</div></div><div style="flex:3;font-size:14px;line-height:1.5">'+(st.levelComment?esc(st.levelComment):'<span class="mut">Poziom pojawi się po kilku ukończonych zadaniach.</span>')+'</div></div></div><div class="stats"><div class="stat"><b>'+xp+'</b><span>XP · '+rk.name+'</span></div><div class="stat"><b>'+streakOf(S.sid)+'🔥</b><span>dni z rzędu</span></div><div class="stat"><b>'+Math.round(tot/60)+'</b><span>minut nauki</span></div><div class="stat"><b>'+vm.filter(v=>v.mastered||v.box>=4).length+'/'+vm.length+'</b><span>słówek opanowanych</span></div></div><div class="card"><h3>Czas nauki</h3>'+barsHtml(S.sid)+'</div>'+(bestList.length?'<div class="card"><h3>🏆 Twoje rekordy</h3>'+bestList.map(x=>'<div class="row c nw" style="margin-bottom:8px"><div style="flex:3"><b>'+esc(x.t.title)+'</b></div><div style="flex:none;text-align:right">'+starRow(x.b.stars,x.b.mega)+'<div class="mut">'+x.b.score+' pkt</div></div></div>').join("")+'</div>':'')+analysisHtml(st)+planCard(st);
 }
 function sDict(){
   const D=S.tmp.dict;
@@ -250,18 +250,21 @@ function dictCard(d){
   return '<h2 style="margin-top:6px">'+esc(d.word)+' <span class="mut">'+esc(d.ipa||"")+' · '+esc(d.pos||"")+'</span></h2><div class="big" style="color:var(--b);margin-bottom:10px">'+esc(d.pl)+'</div>'+(d.examples||[]).map(e=>'<div class="fb correct"><b>'+esc(e.en)+'</b><br><span class="mut">'+esc(e.pl)+'</span></div>').join("")+(d.note?'<div class="mut" style="margin:8px 0">💡 '+esc(d.note)+'</div>':'')+'<button class="btn full" data-act="addv" '+(have?"disabled":"")+'>'+(have?"✓ W Twoich fiszkach":"＋ Dodaj do fiszek")+'</button>';
 }
 function sVocab(){
-  const v=S.vocab.filter(x=>x.studentId===S.sid&&(x.lang||"en")===myCode()).sort((a,b)=>a.box-b.box);
-  return '<h2>🗂️ Moje słówka ('+v.length+')</h2><div class="card">'+(v.length?'<table>'+v.map(x=>'<tr><td><b>'+esc(x.word)+'</b></td><td>'+esc(x.pl||"…")+'</td><td style="text-align:right" class="mut">poziom '+x.box+'/5</td></tr>').join("")+'</table>':'<div class="mut">Brak słówek. Dodaj je ze słownika albo błędne słowa dodadzą się same po zadaniach.</div>')+'</div>';
+  const all=S.vocab.filter(x=>x.studentId===S.sid&&(x.lang||"en")===myCode());
+  const tab=S.tmp.vtab||"learn",learn=all.filter(v=>!v.mastered),done=all.filter(v=>v.mastered);
+  const list=[...(tab==="learn"?learn:done)].sort((a,b)=>(a.box||1)-(b.box||1));
+  return '<h2>🗂️ Moje słówka</h2><div class="chips"><button class="chip '+(tab==="learn"?"on":"")+'" data-act="vtab" data-id="learn">W nauce ('+learn.length+')</button><button class="chip '+(tab==="done"?"on":"")+'" data-act="vtab" data-id="done">Opanowane ('+done.length+')</button></div>'+(tab==="learn"&&learn.length?'<button class="btn full" data-act="startReview" style="margin-bottom:12px">🔁 Powtórz teraz ('+dueVocab().length+' do powtórki)</button>':'')+'<div class="card">'+(list.length?list.map(x=>'<div class="task" style="margin-bottom:8px"><div class="tb"><b>'+esc(x.word)+'</b> <span class="mut">'+esc(x.pl||"…")+'</span><div class="mut">'+(x.mastered?"opanowane":"poziom "+(x.box||1)+"/5"+(x.lapses?" · pomyłki: "+x.lapses:""))+'</div></div>'+(x.mastered?'<button class="btn sec sm" data-act="vBack" data-id="'+x.id+'">↩ Do nauki</button>':'<button class="btn sec sm" data-act="vKnow" data-id="'+x.id+'">✓ Znam</button>')+'<button class="btn danger sm" data-act="vDel" data-id="'+x.id+'">✕</button></div>').join(""):'<div class="mut">Brak słówek na tej liście.</div>')+'</div>';
 }
 function sReview(){
   const R=S.rev;
   if(!R)return'<div class="card mut">Brak sesji.</div>';
   if(R.i>=R.q.length){
-    return '<div class="card glow score"><h2>Powtórka zakończona!</h2><div class="n">'+R.ok+'/'+R.q.length+'</div><div class="mut">+'+R.ok*5+' XP</div><button class="btn full" data-act="back" style="margin-top:12px">Gotowe</button></div>';
+    return '<div class="card glow score"><h2>Powtórka zakończona!</h2><div class="n">'+R.firstOk+'/'+R.total+'</div><div class="mut">znanych od razu · błędnych odpowiedzi: '+R.wrongN+' · wyleciało z listy jako opanowane: '+R.mastered+'</div><div class="mut" style="margin-top:6px">+'+R.firstOk*5+' XP</div><div class="mut" style="margin-top:10px">Słówka z pomyłkami zostają w puli i wrócą do powtórki.</div><button class="btn full" data-act="back" style="margin-top:12px">Gotowe</button></div>';
   }
-  const v=S.vocab.find(x=>x.id===R.q[R.i]);if(!v)return'<div class="card mut">Brak fiszki.</div>';
+  const c=R.q[R.i],v=S.vocab.find(x=>x.id===c.id);
+  if(!v){R.q.splice(R.i,1);R.total=Math.max(1,R.total-1);return sReview()}
   const ex=Array.isArray(v.ex)?(v.ex[0]&&v.ex[0].en):v.ex;
-  return '<div class="xp"><i style="width:'+Math.round(100*R.i/R.q.length)+'%"></i></div><div class="card glow score" style="margin-top:14px"><div class="mut">Fiszka '+(R.i+1)+' / '+R.q.length+'</div><div class="big" style="font-size:30px;margin:14px 0">'+esc(v.pl||"?")+'</div><div class="mut">Wpisz '+myLang().adv+'</div>'+(R.ans?'<div class="fb '+(R.ans.ok?"correct":"")+'" style="text-align:left;margin-top:12px">'+(R.ans.ok?(R.ans.near?"Prawie! ":"Dobrze! "):"Niestety. ")+'Poprawnie: <b>'+esc(v.word)+'</b>'+(ex?'<br><span class="mut">'+esc(ex)+'</span>':'')+'</div><button class="btn full" data-act="revNext">Dalej →</button>':'<input id="rv" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:12px"><button class="btn full" data-act="revCheck">Sprawdź</button><button class="btn sec full" data-act="revSkip" style="margin-top:8px">Nie wiem</button>')+'</div>';
+  return '<div class="xp"><i style="width:'+Math.round(100*R.doneN/Math.max(1,R.total))+'%"></i></div><div class="card glow score" style="margin-top:14px"><div class="mut">Zostało fiszek: '+(R.q.length-R.i)+(c.wrongs>0?' · <span class="badge gold">utrwalanie: jeszcze '+c.need+'×</span>':'')+'</div><div class="big" style="font-size:30px;margin:14px 0">'+esc(v.pl||"?")+'</div><div class="mut">Wpisz '+myLang().adv+'</div>'+(R.ans?'<div class="fb '+(R.ans.ok?"correct":"")+'" style="text-align:left;margin-top:12px">'+(R.ans.ok?(R.ans.near?"Prawie! ":"Dobrze! "):"Niestety. ")+'Poprawnie: <b>'+esc(v.word)+'</b>'+(R.ans.msg?'<br><span class="mut">'+esc(R.ans.msg)+'</span>':'')+(ex?'<br><span class="mut">'+esc(ex)+'</span>':'')+'</div><button class="btn full" data-act="revNext">Dalej →</button>':'<input id="rv" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:12px"><button class="btn full" data-act="revCheck">Sprawdź</button><div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="revSkip">Nie wiem</button><button class="btn sec sm" data-act="revKnow">✓ Już znam — usuń z listy</button></div><button class="chip" data-act="revEnd" style="margin-top:12px">Zakończ powtórkę</button>')+'</div>';
 }
 const GTOP=["Czasy","Rodzajniki","Przyimki","Czasowniki nieregularne","Tryby warunkowe","Stopniowanie przymiotników","Szyk zdania","Z moich błędów (auto)"];
 function sPractice(kind){
@@ -282,7 +285,7 @@ function sTutor(){
 }
 function sView(){
   switch(S.page){
-    case"tasks":return sTasks();case"learn":return sLearn();case"progress":return sProgress();case"dict":return sDict();case"vocab":return sVocab();
+    case"tasks":return sTasks();case"path":return sPath();case"learn":return sLearn();case"progress":return sProgress();case"dict":return sDict();case"vocab":return sVocab();
     case"review":return sReview();case"grammar":return sPractice("grammar");case"translate":return sPractice("translate");case"pron":return sPron();case"tutor":return sTutor();
     default:return sHome();
   }
@@ -390,29 +393,61 @@ async function estimateLevel(sid){
   await updateDoc(doc(db,"students",sid),{level:LEVELS.includes(o.level)?o.level:"A1",levelComment:o.comment||"",levelAt:Date.now()});
 }
 async function startReview(){
-  const q=dueVocab().slice(0,12);
+  const q=dueVocab().slice(0,15);
   if(!q.length){toast("Brak słówek do powtórki 🎉");return}
-  S.rev={q:q.map(v=>v.id),i:0,ok:0,bad:0,ans:null,t0:Date.now(),log:[]};S.page="review";render(true);
+  S.rev={q:q.map(v=>({id:v.id,need:0,wrongs:0})),total:q.length,doneN:0,i:0,firstOk:0,wrongN:0,mastered:0,ans:null,t0:Date.now(),log:[],finished:false};S.page="review";render(true);
   for(const v of q){if(!v.pl){try{const d=await lookup(v.word);await updateDoc(doc(db,"vocab",v.id),{pl:d.pl,pos:d.pos||"",ex:d.examples||[]})}catch(e){}}}
   render(true);
 }
+const IVD=[0,0,1,3,7,16];
 async function revAnswer(val,skip){
-  const R=S.rev,v=S.vocab.find(x=>x.id===R.q[R.i]);
+  const R=S.rev,c=R.q[R.i],v=S.vocab.find(x=>x.id===c.id);
   const a=norm(val),b=norm(v.word);let ok=!skip&&a===b,near=false;
   if(!ok&&!skip&&a&&b.length>4&&lev(a,b)===1){ok=true;near=true}
-  R.ans={ok,near};R.ok+=ok?1:0;R.bad+=ok?0:1;R.log.push({id:v.id,answer:v.word,given:skip?"":val,status:ok?"correct":"wrong"});
-  const box=ok?Math.min(5,(v.box||1)+1):1,iv=[0,1,2,4,8,16];
-  updateDoc(doc(db,"vocab",v.id),{box,due:ok?Date.now()+iv[box]*DAY:Date.now()+10*60000,ok:(v.ok||0)+(ok?1:0),bad:(v.bad||0)+(ok?0:1)}).catch(()=>{});
+  R.log.push({id:v.id,answer:v.word,given:skip?"":val,status:ok?"correct":"wrong"});
+  let upd,msg="";
+  if(ok){
+    if(c.wrongs===0){
+      R.firstOk++;c.done=true;
+      const nb=(v.box||1)+1;
+      if(nb>5){upd={mastered:true,box:5};R.mastered++;msg="Opanowane — to słówko wylatuje z listy powtórek 🎉"}
+      else{upd={box:nb,due:Date.now()+IVD[nb]*DAY};msg="Wróci za "+IVD[nb]+" "+(IVD[nb]===1?"dzień":"dni")+"."}
+    }else{
+      c.need--;
+      if(c.need<=0){c.done=true;upd={box:2,due:Date.now()+DAY};msg="Utrwalone! Wróci jutro."}
+      else{upd={};msg="Dobrze! Jeszcze "+c.need+"× dla utrwalenia."}
+    }
+    upd.ok=(v.ok||0)+1;
+  }else{
+    c.wrongs++;c.need=3;R.wrongN++;
+    upd={box:1,due:Date.now()+10*60000,bad:(v.bad||0)+1,lapses:(v.lapses||0)+1,mastered:false};
+    msg="Zostaje w puli — wróci jeszcze 3 razy w tej powtórce.";
+  }
+  R.ans={ok,near,msg};
+  if(c.done)R.doneN++;
+  updateDoc(doc(db,"vocab",v.id),upd).catch(()=>{});
   render(true);
 }
 async function revNext(){
-  const R=S.rev;R.i++;R.ans=null;
-  if(R.i>=R.q.length){
-    const n=R.q.length,pct=R.ok/n,sec=Math.round((Date.now()-R.t0)/1000);
-    addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"review",taskId:"adhoc:review",title:"Powtórka słówek",lang:myCode(),difficulty:3,seconds:sec,hints:0,results:R.log.map(r=>({...r,explanation:"",category:"słownictwo"})),errors:R.bad,total:n,score:R.ok*10,maxScore:n*10,stars:pct>=.9?5:pct>=.75?4:pct>=.55?3:pct>=.35?2:pct>=.15?1:0,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()}).catch(()=>{});
-    updateDoc(doc(db,"students",S.sid),{xpExtra:increment(R.ok*5)}).catch(()=>{});
-  }
+  const R=S.rev,c=R.q[R.i];R.ans=null;
+  if(c&&c.done)R.i++;
+  else if(c){R.q.splice(R.i,1);R.q.splice(Math.min(R.q.length,R.i+3),0,c)}
+  if(R.i>=R.q.length)await finishReview();
   render(true);
+}
+async function revKnow(){
+  const R=S.rev,c=R.q[R.i];
+  await updateDoc(doc(db,"vocab",c.id),{mastered:true,box:5});
+  R.q.splice(R.i,1);R.doneN++;R.mastered++;R.total=Math.max(R.total,R.doneN);
+  if(R.i>=R.q.length)await finishReview();
+  render(true);
+}
+async function finishReview(){
+  const R=S.rev;if(R.finished)return;R.finished=true;R.i=R.q.length;
+  if(!R.log.length)return;
+  const n=R.total,pct=R.firstOk/Math.max(1,n),sec=Math.round((Date.now()-R.t0)/1000);
+  addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"review",taskId:"adhoc:review",title:"Powtórka słówek",lang:myCode(),difficulty:3,seconds:sec,hints:0,results:R.log.map(r=>({...r,explanation:"",category:"słownictwo"})),errors:R.wrongN,total:R.log.length,score:R.firstOk*10,maxScore:n*10,stars:pct>=.9?5:pct>=.75?4:pct>=.55?3:pct>=.35?2:pct>=.15?1:0,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()}).catch(()=>{});
+  updateDoc(doc(db,"students",S.sid),{xpExtra:increment(R.firstOk*5)}).catch(()=>{});
 }
 function cmpSpeech(exp,heard){
   const e=norm(exp).split(" ").filter(Boolean),h=norm(heard).split(" ").filter(Boolean);
@@ -463,6 +498,164 @@ async function genPractice(kind){
     if(!items.length)throw new Error("AI nie zwróciło ćwiczeń. Spróbuj ponownie.");
     S.tmp.genBusy=false;openPlay({id:"adhoc:"+kind,title:(kind==="grammar"?"Gramatyka: ":"Tłumaczenia: ")+(topic||"mix").slice(0,40),type:kind,difficulty:Math.round(st.skill||2),items,topic,lang:st.lang||"en"},kind);
   }catch(e){S.tmp.genBusy=false;S.err=e.message;render(true)}
+}
+
+const pathOf=()=>S.paths.find(p=>p.id===S.sid+"_"+myCode());
+const nodesOf=P=>{const a=[];(P.units||[]).forEach((u,ui)=>(u.lessons||[]).forEach((l,li)=>a.push({u:ui,l:li,title:l})));return a};
+const isDone=(P,u,l)=>!!(P.prog&&P.prog[u+"_"+l]&&P.prog[u+"_"+l].done);
+const curNode=P=>nodesOf(P).find(n=>!isDone(P,n.u,n.l));
+function pathStats(sid,code){const P=S.paths.find(p=>p.id===sid+"_"+code);if(!P)return null;const all=nodesOf(P);return{done:all.filter(n=>isDone(P,n.u,n.l)).length,total:all.length,level:P.level}}
+
+function sPath(){
+  const st=me(),P=pathOf(),lg=myLang();
+  if(!P){
+    return '<h2>🦉 Kurs: '+lg.flag+' '+lg.n+'</h2><div class="card glow" style="text-align:center"><div class="mascot">🦉</div><h3>Cześć! Jestem Twoim asystentem.</h3><div class="mut" style="margin-bottom:14px">Poprowadzę Cię krok po kroku: krótkie lekcje, serduszka, gwiazdki i XP. Ścieżka dopasuje się do Twojego poziomu, a ja wyjaśnię każdy błąd.</div><label>Zacznij od poziomu</label><select id="plv">'+["A1","A2","B1","B2"].map(l=>'<option'+(lvlOf(st)===l?" selected":"")+'>'+l+'</option>').join("")+'</select><button class="btn full" data-act="pathStart" '+(S.tmp.pathBusy?"disabled":"")+'>'+(S.tmp.pathBusy?"Asystent układa kurs...":"Rozpocznij kurs")+'</button></div>';
+  }
+  const all=nodesOf(P),done=all.filter(n=>isDone(P,n.u,n.l)).length,cur=curNode(P),xp=xpOf(S.sid);
+  let k=0;const offs=[0,46,74,46,0,-46,-74,-46];
+  const units=(P.units||[]).map((u,ui)=>'<div class="unit"><div class="mut" style="color:#e9e3ff">Jednostka '+(ui+1)+'</div><h3 style="margin:2px 0">'+esc(u.title)+'</h3><div class="mut" style="color:#e9e3ff">'+esc(u.desc||"")+'</div></div><div style="text-align:center">'+u.lessons.map((t,li)=>{
+    const d=isDone(P,ui,li),isCur=cur&&cur.u===ui&&cur.l===li,state=d?"done":isCur?"cur":"lock",pr=P.prog&&P.prog[ui+"_"+li],off=offs[k++%8];
+    return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+esc(t)+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
+  return '<h2>🦉 Kurs: '+lg.flag+' '+lg.n+' · '+esc(P.level)+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none" class="mascot">🦉</div><div style="flex:3"><b>'+(cur?'Dziś proponuję: '+esc(cur.title):'Ukończyłeś cały kurs! 🎉')+'</b><div class="mut">'+done+' / '+all.length+' lekcji · '+xp+' XP · 🔥 '+streakOf(S.sid)+' dni</div><div class="xp"><i style="width:'+Math.round(100*done/Math.max(1,all.length))+'%"></i></div></div></div></div>'+units+'<button class="btn danger full" data-act="pathReset" style="margin-top:24px">Zacznij kurs od nowa</button>';
+}
+
+async function genOutline(level){
+  const lg=myLang(),st=me();
+  const o=await ai("Jesteś metodykiem nauczania "+lg.g+" w stylu Duolingo, a uczeń to Polak na poziomie "+level+". "+ctxOf(st)+" Zaprojektuj kurs: 5 jednostek tematycznych, w każdej 4 krótkie lekcje (tytuły po polsku, np. \"Powitania\", \"Liczby\"). Kolejność od najłatwiejszych do trudniejszych. Zwróć JSON: {\"units\":[{\"title\":\"\",\"desc\":\"jedno zdanie po polsku\",\"lessons\":[\"\",\"\",\"\",\"\"]}]}");
+  const units=(o.units||[]).filter(u=>u.title&&Array.isArray(u.lessons)&&u.lessons.length).map(u=>({title:String(u.title),desc:String(u.desc||""),lessons:u.lessons.slice(0,5).map(String)})).slice(0,6);
+  if(units.length<2)throw new Error("AI nie ułożyło kursu. Spróbuj ponownie.");
+  return units;
+}
+function cleanEx(e,i){
+  if(!e||!e.type)return null;
+  const o={id:"e"+i,type:e.type,prompt:String(e.prompt||""),answer:String(e.answer||""),alt:(e.alt||[]).map(String),explanation:String(e.explanation||"")};
+  if(e.type==="choice"){
+    const opts=[...new Set([...(e.options||[]).map(String),o.answer])].filter(Boolean);
+    if(!o.answer||opts.length<2||!o.prompt)return null;
+    o.options=shuffle(opts).slice(0,5);if(!o.options.some(x=>norm(x)===norm(o.answer)))o.options[0]=o.answer;
+    o.ci=o.options.findIndex(x=>norm(x)===norm(o.answer));return o;
+  }
+  if(e.type==="tiles"){
+    const base=o.answer.split(/\s+/).filter(Boolean);if(base.length<2||!o.prompt)return null;
+    const extra=(e.tiles||[]).map(String).filter(t=>!base.some(b=>norm(b)===norm(t))).slice(0,3);
+    o.tiles=shuffle([...base,...extra]);return o;
+  }
+  if(e.type==="type"||e.type==="listen"){if(!o.answer||(e.type==="type"&&!o.prompt))return null;return o}
+  if(e.type==="match"){
+    const pairs=(e.pairs||[]).filter(p=>p&&p.a&&p.b).map(p=>({a:String(p.a),b:String(p.b)})).slice(0,5);
+    if(pairs.length<3)return null;o.pairs=pairs;return o;
+  }
+  return null;
+}
+async function genLesson(P,u,l){
+  const lg=myLang(),un=P.units[u],title=un.lessons[l];
+  const E=errWords(S.sid).top.slice(0,5).map(x=>x.w).join(", ");
+  const o=await ai("Jesteś asystentem w aplikacji do nauki "+lg.g+" w stylu Duolingo. Uczeń to Polak, poziom "+P.level+". Jednostka: \""+un.title+"\". Lekcja: \""+title+"\". "+(E?"Uczeń myli słowa: "+E+" — wpleć je, jeśli pasują. ":"")+"Stwórz lekcję z 10 ćwiczeniami: 3x choice (wybór poprawnego tłumaczenia lub uzupełnienia), 2x tiles (zbuduj zdanie z kafelków: polskie polecenie, answer = zdanie w języku "+lg.n+", tiles = 2-3 dodatkowe mylące słowa), 2x type (przetłumacz z polskiego, answer + ewentualnie alt), 1x match (4 pary: a = słowo w języku "+lg.n+", b = polskie), 2x listen (answer = krótkie zdanie w języku "+lg.n+" do wysłuchania i wpisania). Polecenia (prompt) pisz po polsku; odpowiedzi (answer) w języku "+lg.n+". Każde ćwiczenie z krótkim 'explanation' po polsku (dlaczego tak). Dodatkowo: 'tip' (2-3 zdania po polsku: nowe zagadnienie lub słownictwo lekcji) oraz 'words' (4-6 kluczowych słów: w = język nauki, pl = polskie). Zwróć JSON: {\"tip\":\"\",\"words\":[{\"w\":\"\",\"pl\":\"\"}],\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\"}]}");
+  const ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
+  if(ex.length<5)throw new Error("AI przygotowało za mało ćwiczeń. Spróbuj jeszcze raz.");
+  return{tip:String(o.tip||""),words:(o.words||[]).filter(w=>w.w&&w.pl).map(w=>({w:String(w.w),pl:String(w.pl)})).slice(0,6),exercises:ex,createdAt:Date.now()};
+}
+const newSt=ex=>({pick:-1,built:[],val:"",selL:-1,matched:[],right:ex.type==="match"?shuffle(ex.pairs.map((_,i)=>i)):[]});
+async function openLesson(u,l){
+  const P=pathOf();if(!P)return;
+  const cur=curNode(P);
+  if(!isDone(P,u,l)&&!(cur&&cur.u===u&&cur.l===l)){toast("Najpierw ukończ poprzednie lekcje 🔒");return}
+  S.page="lesson";S.les={phase:"loading",u,l,title:P.units[u].lessons[l]};render(true);
+  try{
+    const id=S.sid+"_"+myCode()+"_"+u+"_"+l,ref=doc(db,"lessons",id),sn=await getDoc(ref);
+    let data;if(sn.exists())data=sn.data();else{data=await genLesson(P,u,l);await setDoc(ref,data)}
+    S.les={phase:"intro",u,l,title:P.units[u].lessons[l],tip:data.tip,words:data.words,base:data.exercises,first:!isDone(P,u,l)};
+    render(true);
+  }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
+}
+function startLesson(){
+  const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);
+}
+function evalEx(ex,st,val){
+  const accept=[ex.answer,...(ex.alt||[])].map(norm);
+  const ans=ex.type==="choice"?ex.options[st.pick]:ex.type==="tiles"?st.built.map(i=>ex.tiles[i]).join(" "):val;
+  const n=norm(ans),strip=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  if(accept.includes(n))return{ok:true,given:ans};
+  if(accept.map(strip).includes(strip(ans)))return{ok:true,given:ans,note:"Uwaga na znaki diakrytyczne: "+ex.answer};
+  if((ex.type==="type"||ex.type==="listen")&&accept.some(a=>a.length>5&&lev(a,n)===1))return{ok:true,given:ans,note:"Prawie! Poprawnie: "+ex.answer};
+  return{ok:false,given:ans};
+}
+function lesWrong(ex){
+  const L=S.les;L.hearts--;L.mistakes++;
+  if(!ex.retry){L.queue.push({...ex,retry:true,id:ex.id+"r"});L.total++}
+}
+function lessonView(){
+  const L=S.les,P=pathOf();
+  const head=(pct)=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
+  if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:90px"><div class="mascot" style="font-size:80px">🦉</div><h3>Asystent przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
+  if(L.phase==="intro")return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:0"></i></div></div><div class="card glow" style="text-align:center"><div class="mascot">🦉</div><h2>'+esc(L.title)+'</h2><div style="font-size:16px;line-height:1.55;margin-bottom:12px">'+esc(L.tip)+'</div>'+(L.words.length?'<div style="text-align:left">'+L.words.map(w=>'<div class="fb correct"><b>'+esc(w.w)+'</b> — '+esc(w.pl)+'</div>').join("")+'</div>':'')+'</div></div><div class="lbot"><button class="btn full" data-act="lesStart">Zaczynamy!</button></div>';
+  if(L.phase==="win"){
+    const acc=Math.round(100*(L.log.filter(x=>x.status==="correct").length)/Math.max(1,L.log.length));
+    return'<div class="lw" style="text-align:center;padding-top:30px"><div class="mascot" style="font-size:80px">🦉</div><h1>Lekcja ukończona!</h1><div class="big-stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(i*.2)+'s">'+(i<L.stars?"★":"☆")+'</span>').join("")+'</div><div class="stats" style="margin-top:20px"><div class="stat"><b>+'+L.xp+'</b><span>XP</span></div><div class="stat"><b>'+acc+'%</b><span>trafność</span></div><div class="stat"><b>'+mmss(L.secs)+'</b><span>czas</span></div></div><div class="mut">'+esc(L.msg||"")+'</div></div><div class="lbot ok"><button class="btn full" data-act="lesDone">Kontynuuj</button></div>';
+  }
+  if(L.phase==="fail")return'<div class="lw" style="text-align:center;padding-top:60px"><div class="mascot" style="font-size:80px">💔</div><h1>Zabrakło serduszek</h1><div class="mut">Nic się nie stało — spróbuj jeszcze raz. Ćwiczenia zostają te same, więc będzie łatwiej!</div></div><div class="lbot"><button class="btn full" data-act="lesRetry">Spróbuj ponownie</button><button class="btn sec full" data-act="lesDone" style="margin-top:8px">Wróć do ścieżki</button></div>';
+  const ex=L.queue[L.i],st=L.st,chk=L.checked,rs=L.res||{};
+  let body="";
+  if(ex.type==="choice"){
+    body='<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>'+ex.options.map((o,i)=>'<button class="opt '+(st.pick===i?"sel ":"")+(chk&&i===ex.ci?"good ":"")+(chk&&st.pick===i&&!rs.ok?"badx":"")+'" data-act="lesPick" data-id="'+i+'" '+(chk?"disabled":"")+'>'+esc(o)+'</button>').join("");
+  }else if(ex.type==="tiles"){
+    const bank=ex.tiles.map((t,i)=>({t,i})).filter(x=>!st.built.includes(x.i));
+    body='<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div><div class="tarea">'+st.built.map((i,p)=>'<button class="tk" data-act="lesUntile" data-id="'+p+'" '+(chk?"disabled":"")+'>'+esc(ex.tiles[i])+'</button>').join("")+'</div><div class="tarea" style="border:0">'+bank.map(x=>'<button class="tk" data-act="lesTile" data-id="'+x.i+'" '+(chk?"disabled":"")+'>'+esc(x.t)+'</button>').join("")+'</div>';
+  }else if(ex.type==="type"||ex.type==="listen"){
+    const lis=ex.type==="listen";
+    body=(lis?'<div style="text-align:center;margin-bottom:16px"><div class="mascot">🔊</div><div class="row"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>';
+  }else if(ex.type==="match"){
+    body='<div class="big" style="font-size:22px;margin-bottom:14px">Dopasuj pary</div><div class="row nw" style="align-items:flex-start"><div style="flex:1">'+ex.pairs.map((p,i)=>'<button class="opt '+(st.matched.includes(i)?"good ":"")+(st.selL===i?"sel":"")+'" data-act="lesL" data-id="'+i+'" '+(st.matched.includes(i)?"disabled":"")+'>'+esc(p.a)+'</button>').join("")+'</div><div style="flex:1">'+st.right.map(j=>'<button class="opt '+(st.matched.includes(j)?"good":"")+'" data-act="lesR" data-id="'+j+'" '+(st.matched.includes(j)?"disabled":"")+'>'+esc(ex.pairs[j].b)+'</button>').join("")+'</div></div>';
+  }
+  let bar;
+  if(chk){
+    bar='<div class="lbot '+(rs.ok?"ok":"no")+'"><div style="font-weight:800;font-size:18px">'+(rs.ok?"✅ Świetnie!":"❌ Poprawna odpowiedź:")+'</div><div style="margin:4px 0 10px">'+(rs.ok?esc(rs.note||""):'<b>'+esc(ex.answer||"")+'</b>')+(ex.explanation&&!rs.ok?'<div class="mut">'+esc(ex.explanation)+'</div>':'')+'</div><div class="row nw"><button class="btn sec" data-act="lesAsk" style="flex:none">🦉 Wyjaśnij</button><button class="btn" data-act="lesNext">Dalej</button></div></div>';
+  }else if(ex.type==="match")bar="";
+  else{
+    const can=ex.type==="choice"?st.pick>=0:ex.type==="tiles"?st.built.length>0:true;
+    bar='<div class="lbot"><button class="btn full" data-act="lesCheck" '+(can?"":"disabled")+'>Sprawdź</button>'+(ex.type==="listen"?'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="lesSkip">Nie mogę teraz słuchać</button></div>':'')+'</div>';
+  }
+  return'<div class="lw">'+head(Math.round(100*L.doneCount/Math.max(1,L.total)))+body+'</div>'+bar;
+}
+function speakEx(slow){
+  const ex=S.les.queue[S.les.i];
+  if(!window.speechSynthesis){toast("Ta przeglądarka nie odtwarza mowy. Odpowiedź: "+ex.answer);return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ex.answer);u.lang=myLang().sr;u.rate=slow?0.6:0.95;speechSynthesis.speak(u)}catch(e){toast("Nie udało się odtworzyć dźwięku")}
+}
+function lesCheck(){
+  const L=S.les,ex=L.queue[L.i],st=L.st;
+  let val="";
+  if(ex.type==="type"||ex.type==="listen"){val=($("#lin").value||"").trim();if(!val){toast("Wpisz odpowiedź");return}st.val=val}
+  const r=evalEx(ex,st,val);
+  L.checked=true;L.res=r;L.log.push({id:ex.id,answer:ex.answer||"",given:r.given||"",status:r.ok?"correct":"wrong"});
+  if(r.ok)L.doneCount++;else lesWrong(ex);
+  render(true);
+}
+async function finishLesson(){
+  const L=S.les,P=pathOf();
+  const stars=L.mistakes===0?3:L.mistakes<=2?2:1,secs=Math.round((Date.now()-L.t0)/1000),xp=L.first?10+5*stars:5;
+  L.stars=stars;L.xp=xp;L.secs=secs;L.msg=L.mistakes===0?"Bezbłędnie! 👏":"Dobra robota! Ćwicz dalej, a będzie jeszcze lepiej.";L.phase="win";render(true);
+  const prev=(P.prog&&P.prog[L.u+"_"+L.l])||{};
+  const ok=L.log.filter(x=>x.status==="correct").length,n=L.log.length;
+  try{
+    await updateDoc(doc(db,"paths",P.id),{["prog."+L.u+"_"+L.l]:{done:true,stars:Math.max(prev.stars||0,stars),at:Date.now()}});
+    await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: "+L.title,lang:myCode(),difficulty:3,seconds:secs,hints:0,results:L.log.map(r=>({...r,explanation:"",category:""})),errors:L.log.length-ok,total:n,score:ok*10,maxScore:n*10,stars:stars+2>5?5:stars+2,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
+    await updateDoc(doc(db,"students",S.sid),{xpExtra:increment(xp),skill:Math.max(1,Math.min(5,(me().skill||2)+((ok/Math.max(1,n))-0.7)*0.4))});
+    if(L.first)(L.words||[]).forEach(w=>addVocab({word:w.w,pl:w.pl},"kurs: "+L.title).catch(()=>{}));
+  }catch(e){S.err=e.message}
+}
+function asstSheet(busy){
+  const M=S.tmp.asst||[];
+  sheet('<h3>🦉 Asystent</h3><div class="chat">'+M.map(m=>'<div class="msg '+m.role+'">'+esc(m.text)+'</div>').join("")+(busy?'<div class="msg model">…</div>':'')+'</div><textarea id="ain" style="min-height:60px" placeholder="Zadaj pytanie asystentowi..."></textarea><button class="btn full" data-act="asstSend">Zapytaj</button>');
+  if(!busy)setTimeout(()=>{const a=$("#ain");if(a)a.focus()},50);
+}
+async function askAsst(q){
+  const L=S.les,ex=L.queue[L.i];
+  S.tmp.asst=S.tmp.asst||[];S.tmp.asst.push({role:"user",text:q});asstSheet(true);
+  const sys="Jesteś przyjaznym asystentem w aplikacji do nauki "+myLang().g+" w stylu Duolingo. "+ctxOf(me())+" Odpowiadaj po polsku, krótko i zrozumiale, z przykładami "+myLang().adv+". Kontekst bieżącego ćwiczenia: typ "+ex.type+", polecenie: \""+(ex.prompt||"")+"\", poprawna odpowiedź: \""+(ex.answer||"")+"\", odpowiedź ucznia: \""+((L.res&&L.res.given)||"")+"\".";
+  try{const r=await aiCall(S.tmp.asst.map(m=>({role:m.role,parts:[{text:m.text}]})),false,sys);S.tmp.asst.push({role:"model",text:r.trim()})}
+  catch(e){S.tmp.asst.push({role:"model",text:"⚠️ "+e.message})}
+  asstSheet(false);
 }
 
 const inp=(f,label,ph,type)=>'<label>'+label+'</label><input data-cr="'+f+'" '+(type?'type="'+type+'" ':'')+'value="'+esc(S.cr[f])+'" placeholder="'+esc(ph||"")+'">';
@@ -517,7 +710,7 @@ function tStudents(){
 function reportText(st){
   const A=S.attempts.filter(a=>a.studentId===st.id),tot=A.reduce((s,a)=>s+(a.seconds||0),0),E=errWords(st.id);
   const by={};A.forEach(a=>{by[kindOf(a)]=(by[kindOf(a)]||0)+1});
-  return "RAPORT: "+st.name+" ("+new Date().toLocaleDateString("pl-PL")+")\nJęzyk nauki: "+langOf(st).n+"\nPoziom: "+lvlOf(st)+" | XP: "+xpOf(st.id)+" | Seria: "+streakOf(st.id)+" dni\nPodejść: "+A.length+" ("+Object.keys(by).map(k=>KIND[k][1]+": "+by[k]).join(", ")+")\nŁączny czas: "+Math.round(tot/60)+" min\nŚrednia gwiazdek: "+(A.length?(A.reduce((s,a)=>s+(a.stars||0),0)/A.length).toFixed(1):"0")+"\nNajczęstsze błędy: "+(E.top.map(x=>x.w+" ("+x.n+"×)").join(", ")||"brak")+"\nSłówka: "+S.vocab.filter(v=>v.studentId===st.id).length+" (opanowane: "+S.vocab.filter(v=>v.studentId===st.id&&v.box>=4).length+")"+(st.levelComment?"\nOcena AI: "+st.levelComment:"")+(st.analysis?"\nAnaliza błędów: "+(st.analysis.advice||""):"")+(st.report?"\n\n"+st.report:"");
+  return "RAPORT: "+st.name+" ("+new Date().toLocaleDateString("pl-PL")+")\nJęzyk nauki: "+langOf(st).n+"\nPoziom: "+lvlOf(st)+" | XP: "+xpOf(st.id)+" | Seria: "+streakOf(st.id)+" dni\nPodejść: "+A.length+" ("+Object.keys(by).map(k=>KIND[k][1]+": "+by[k]).join(", ")+")\nŁączny czas: "+Math.round(tot/60)+" min\nŚrednia gwiazdek: "+(A.length?(A.reduce((s,a)=>s+(a.stars||0),0)/A.length).toFixed(1):"0")+"\nNajczęstsze błędy: "+(E.top.map(x=>x.w+" ("+x.n+"×)").join(", ")||"brak")+"\nKurs (ścieżka): "+(()=>{const q=pathStats(st.id,st.lang||"en");return q?q.done+"/"+q.total+" lekcji (poziom "+q.level+")":"nie rozpoczęty"})()+"\nSłówka: "+S.vocab.filter(v=>v.studentId===st.id).length+" (opanowane: "+S.vocab.filter(v=>v.studentId===st.id&&v.box>=4).length+")"+(st.levelComment?"\nOcena AI: "+st.levelComment:"")+(st.analysis?"\nAnaliza błędów: "+(st.analysis.advice||""):"")+(st.report?"\n\n"+st.report:"");
 }
 function tStuDetail(st){
   const A=S.attempts.filter(a=>a.studentId===st.id),tot=A.reduce((s,a)=>s+(a.seconds||0),0),p=st.plan||{};
@@ -597,13 +790,14 @@ async function createTask(){
 
 function render(force){
   if(!force){
-    if(S.page==="play"&&S.role==="student")return;
+    if((S.page==="play"||S.page==="lesson")&&S.role==="student")return;
     const a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("#app").contains(a))return;
   }
   const app=$("#app");
   if(!S.role){app.innerHTML=vHome();return}
   if(S.role==="student"&&!me()){app.innerHTML=vPicker();return}
+  if(S.role==="student"&&S.page==="lesson"&&S.les){app.innerHTML=lessonView();if(S.les.phase==="run"&&!S.les.checked&&/type|listen/.test(S.les.queue[S.les.i].type))setTimeout(()=>{const i=$("#lin");if(i&&S.les.queue[S.les.i].type==="type")i.focus()},60);return}
   if(S.role==="student"&&S.page==="play"&&S.play){app.innerHTML=top()+pView();startPlay();return}
   app.innerHTML=top()+(S.role==="teacher"?tView():sView())+navBar();
   if(S.page==="tutor"&&S.role==="student")window.scrollTo(0,document.body.scrollHeight);
@@ -622,6 +816,7 @@ document.addEventListener("keydown",e=>{
   if(e.key!=="Enter")return;const id=e.target.id;
   if(id==="dq"){e.preventDefault();document.querySelector('[data-act="dictGo"]').click()}
   else if(id==="rv"){e.preventDefault();document.querySelector('[data-act="revCheck"]').click()}
+  else if(id==="lin"&&!e.shiftKey&&S.les&&!S.les.checked){e.preventDefault();lesCheck()}
   else if(id==="cin"&&!e.shiftKey){e.preventDefault();document.querySelector('[data-act="tsend"]').click()}
 });
 const getTask=(id,type)=>type==="song"?S.songs.find(x=>x.id===id):S.sets.find(x=>x.id===id);
@@ -679,6 +874,33 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"vtab":S.tmp.vtab=id;render(true);break;
+      case"vKnow":await updateDoc(doc(db,"vocab",id),{mastered:true,box:5});toast("Słówko oznaczone jako opanowane ✓");break;
+      case"vBack":await updateDoc(doc(db,"vocab",id),{mastered:false,box:1,due:Date.now()});break;
+      case"vDel":if(confirm("Usunąć to słówko z fiszek?"))await deleteDoc(doc(db,"vocab",id));break;
+      case"revKnow":await revKnow();break;
+      case"revEnd":await finishReview();render(true);break;
+      case"pathStart":{const lv=$("#plv").value;S.tmp.pathBusy=true;S.err="";render(true);try{const units=await genOutline(lv);await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),level:lv,units,prog:{},createdAt:Date.now()});toast("Kurs gotowy! 🦉")}catch(er){S.err=er.message}S.tmp.pathBusy=false;render(true);break}
+      case"pathReset":if(confirm("Zacząć kurs od nowa? Postęp na ścieżce zostanie usunięty.")){await deleteDoc(doc(db,"paths",S.sid+"_"+myCode()))}break;
+      case"openLesson":await openLesson(Number(el.dataset.u),Number(el.dataset.l));break;
+      case"lesStart":startLesson();break;
+      case"lesClose":if(confirm("Wyjść z lekcji? Postęp tej lekcji przepadnie.")){S.page="path";S.les=null;render(true)}break;
+      case"lesPick":S.les.st.pick=Number(id);render(true);break;
+      case"lesTile":S.les.st.built.push(Number(id));render(true);break;
+      case"lesUntile":S.les.st.built.splice(Number(id),1);render(true);break;
+      case"lesCheck":lesCheck();break;
+      case"lesSkip":{const L=S.les;L.doneCount++;L.i++;L.checked=false;L.res=null;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
+      case"lesL":{const L=S.les;L.st.selL=Number(id);render(true);break}
+      case"lesR":{const L=S.les,st=L.st,j=Number(id),ex=L.queue[L.i];if(st.selL<0){toast("Najpierw wybierz słowo z lewej");break}
+        if(st.selL===j){st.matched.push(j);st.selL=-1;if(st.matched.length===ex.pairs.length){L.checked=true;L.res={ok:true,given:""};L.doneCount++;L.log.push({id:ex.id,answer:"dopasowanie",given:"",status:"correct"})}}
+        else{L.hearts--;L.mistakes++;st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});toast("To nie ta para 💔");if(L.hearts<=0)L.phase="fail"}
+        render(true);break}
+      case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
+      case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
+      case"lesDone":S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
+      case"speak":speakEx(id==="1");break;
+      case"lesAsk":S.tmp.asst=[];await askAsst("Wyjaśnij mi to ćwiczenie: dlaczego poprawna odpowiedź to „"+(S.les.queue[S.les.i].answer||"")+"”? Powiedz krótko, na co zwrócić uwagę.");break;
+      case"asstSend":{const q=($("#ain").value||"").trim();if(q)await askAsst(q);break}
       case"findLyrics":{const q=(S.cr.sq||S.cr.title||"").trim();if(!q){alert("Wpisz tytuł i wykonawcę.");break}S.tmp.lrBusy=true;S.err="";render(true);try{const r=await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(q));if(!r.ok)throw new Error("Wyszukiwarka tekstów jest chwilowo niedostępna ("+r.status+").");const j=await r.json();S.cr.found=(Array.isArray(j)?j:[]).filter(x=>x.plainLyrics&&!x.instrumental).slice(0,8)}catch(er){S.err=er.message}S.tmp.lrBusy=false;render(true);break}
       case"useLyric":{const f=(S.cr.found||[])[Number(id)];if(!f)break;S.cr.text=cleanLyrics(f.plainLyrics);if(!S.cr.title.trim())S.cr.title=f.artistName+" - "+f.trackName;S.cr.found=null;S.cr.picks={};toast("Tekst wstawiony — przejrzyj go przed zapisem ✓");render(true);break}
       case"rep":{const w=Number(id),a=S.cr.rep,i=a.indexOf(w);if(i>=0)a.splice(i,1);else a.push(w);render(true);break}

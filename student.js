@@ -7,7 +7,7 @@ function top(){
 }
 function navBar(){
   const T=S.role==="teacher";
-  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
+  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["path","🦉","Kurs"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
   const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page);
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
@@ -72,7 +72,7 @@ function sProgress(){
   const st=me(),xp=xpOf(S.sid),rk=rankOf(xp),A=myAtt(),vm=S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode());
   const tot=A.reduce((s,a)=>s+(a.seconds||0),0);
   const bestList=tasks().filter(forMe).map(t=>({t,b:best(t)})).filter(x=>x.b).sort((a,b)=>b.b.score-a.b.score).slice(0,8);
-  return '<h2>Twoje postępy</h2><div class="card glow"><div class="row c nw"><div style="flex:none"><div class="mut">Poziom wg AI</div><div class="big" style="font-size:40px">'+lvlOf(st)+'</div></div><div style="flex:3;font-size:14px;line-height:1.5">'+(st.levelComment?esc(st.levelComment):'<span class="mut">Poziom pojawi się po kilku ukończonych zadaniach.</span>')+'</div></div></div><div class="stats"><div class="stat"><b>'+xp+'</b><span>XP · '+rk.name+'</span></div><div class="stat"><b>'+streakOf(S.sid)+'🔥</b><span>dni z rzędu</span></div><div class="stat"><b>'+Math.round(tot/60)+'</b><span>minut nauki</span></div><div class="stat"><b>'+vm.filter(v=>v.box>=4).length+'/'+vm.length+'</b><span>słówek opanowanych</span></div></div><div class="card"><h3>Czas nauki</h3>'+barsHtml(S.sid)+'</div>'+(bestList.length?'<div class="card"><h3>🏆 Twoje rekordy</h3>'+bestList.map(x=>'<div class="row c nw" style="margin-bottom:8px"><div style="flex:3"><b>'+esc(x.t.title)+'</b></div><div style="flex:none;text-align:right">'+starRow(x.b.stars,x.b.mega)+'<div class="mut">'+x.b.score+' pkt</div></div></div>').join("")+'</div>':'')+analysisHtml(st)+planCard(st);
+  return '<h2>Twoje postępy</h2><div class="card glow"><div class="row c nw"><div style="flex:none"><div class="mut">Poziom wg AI</div><div class="big" style="font-size:40px">'+lvlOf(st)+'</div></div><div style="flex:3;font-size:14px;line-height:1.5">'+(st.levelComment?esc(st.levelComment):'<span class="mut">Poziom pojawi się po kilku ukończonych zadaniach.</span>')+'</div></div></div><div class="stats"><div class="stat"><b>'+xp+'</b><span>XP · '+rk.name+'</span></div><div class="stat"><b>'+streakOf(S.sid)+'🔥</b><span>dni z rzędu</span></div><div class="stat"><b>'+Math.round(tot/60)+'</b><span>minut nauki</span></div><div class="stat"><b>'+vm.filter(v=>v.mastered||v.box>=4).length+'/'+vm.length+'</b><span>słówek opanowanych</span></div></div><div class="card"><h3>Czas nauki</h3>'+barsHtml(S.sid)+'</div>'+(bestList.length?'<div class="card"><h3>🏆 Twoje rekordy</h3>'+bestList.map(x=>'<div class="row c nw" style="margin-bottom:8px"><div style="flex:3"><b>'+esc(x.t.title)+'</b></div><div style="flex:none;text-align:right">'+starRow(x.b.stars,x.b.mega)+'<div class="mut">'+x.b.score+' pkt</div></div></div>').join("")+'</div>':'')+analysisHtml(st)+planCard(st);
 }
 function sDict(){
   const D=S.tmp.dict;
@@ -83,18 +83,21 @@ function dictCard(d){
   return '<h2 style="margin-top:6px">'+esc(d.word)+' <span class="mut">'+esc(d.ipa||"")+' · '+esc(d.pos||"")+'</span></h2><div class="big" style="color:var(--b);margin-bottom:10px">'+esc(d.pl)+'</div>'+(d.examples||[]).map(e=>'<div class="fb correct"><b>'+esc(e.en)+'</b><br><span class="mut">'+esc(e.pl)+'</span></div>').join("")+(d.note?'<div class="mut" style="margin:8px 0">💡 '+esc(d.note)+'</div>':'')+'<button class="btn full" data-act="addv" '+(have?"disabled":"")+'>'+(have?"✓ W Twoich fiszkach":"＋ Dodaj do fiszek")+'</button>';
 }
 function sVocab(){
-  const v=S.vocab.filter(x=>x.studentId===S.sid&&(x.lang||"en")===myCode()).sort((a,b)=>a.box-b.box);
-  return '<h2>🗂️ Moje słówka ('+v.length+')</h2><div class="card">'+(v.length?'<table>'+v.map(x=>'<tr><td><b>'+esc(x.word)+'</b></td><td>'+esc(x.pl||"…")+'</td><td style="text-align:right" class="mut">poziom '+x.box+'/5</td></tr>').join("")+'</table>':'<div class="mut">Brak słówek. Dodaj je ze słownika albo błędne słowa dodadzą się same po zadaniach.</div>')+'</div>';
+  const all=S.vocab.filter(x=>x.studentId===S.sid&&(x.lang||"en")===myCode());
+  const tab=S.tmp.vtab||"learn",learn=all.filter(v=>!v.mastered),done=all.filter(v=>v.mastered);
+  const list=[...(tab==="learn"?learn:done)].sort((a,b)=>(a.box||1)-(b.box||1));
+  return '<h2>🗂️ Moje słówka</h2><div class="chips"><button class="chip '+(tab==="learn"?"on":"")+'" data-act="vtab" data-id="learn">W nauce ('+learn.length+')</button><button class="chip '+(tab==="done"?"on":"")+'" data-act="vtab" data-id="done">Opanowane ('+done.length+')</button></div>'+(tab==="learn"&&learn.length?'<button class="btn full" data-act="startReview" style="margin-bottom:12px">🔁 Powtórz teraz ('+dueVocab().length+' do powtórki)</button>':'')+'<div class="card">'+(list.length?list.map(x=>'<div class="task" style="margin-bottom:8px"><div class="tb"><b>'+esc(x.word)+'</b> <span class="mut">'+esc(x.pl||"…")+'</span><div class="mut">'+(x.mastered?"opanowane":"poziom "+(x.box||1)+"/5"+(x.lapses?" · pomyłki: "+x.lapses:""))+'</div></div>'+(x.mastered?'<button class="btn sec sm" data-act="vBack" data-id="'+x.id+'">↩ Do nauki</button>':'<button class="btn sec sm" data-act="vKnow" data-id="'+x.id+'">✓ Znam</button>')+'<button class="btn danger sm" data-act="vDel" data-id="'+x.id+'">✕</button></div>').join(""):'<div class="mut">Brak słówek na tej liście.</div>')+'</div>';
 }
 function sReview(){
   const R=S.rev;
   if(!R)return'<div class="card mut">Brak sesji.</div>';
   if(R.i>=R.q.length){
-    return '<div class="card glow score"><h2>Powtórka zakończona!</h2><div class="n">'+R.ok+'/'+R.q.length+'</div><div class="mut">+'+R.ok*5+' XP</div><button class="btn full" data-act="back" style="margin-top:12px">Gotowe</button></div>';
+    return '<div class="card glow score"><h2>Powtórka zakończona!</h2><div class="n">'+R.firstOk+'/'+R.total+'</div><div class="mut">znanych od razu · błędnych odpowiedzi: '+R.wrongN+' · wyleciało z listy jako opanowane: '+R.mastered+'</div><div class="mut" style="margin-top:6px">+'+R.firstOk*5+' XP</div><div class="mut" style="margin-top:10px">Słówka z pomyłkami zostają w puli i wrócą do powtórki.</div><button class="btn full" data-act="back" style="margin-top:12px">Gotowe</button></div>';
   }
-  const v=S.vocab.find(x=>x.id===R.q[R.i]);if(!v)return'<div class="card mut">Brak fiszki.</div>';
+  const c=R.q[R.i],v=S.vocab.find(x=>x.id===c.id);
+  if(!v){R.q.splice(R.i,1);R.total=Math.max(1,R.total-1);return sReview()}
   const ex=Array.isArray(v.ex)?(v.ex[0]&&v.ex[0].en):v.ex;
-  return '<div class="xp"><i style="width:'+Math.round(100*R.i/R.q.length)+'%"></i></div><div class="card glow score" style="margin-top:14px"><div class="mut">Fiszka '+(R.i+1)+' / '+R.q.length+'</div><div class="big" style="font-size:30px;margin:14px 0">'+esc(v.pl||"?")+'</div><div class="mut">Wpisz '+myLang().adv+'</div>'+(R.ans?'<div class="fb '+(R.ans.ok?"correct":"")+'" style="text-align:left;margin-top:12px">'+(R.ans.ok?(R.ans.near?"Prawie! ":"Dobrze! "):"Niestety. ")+'Poprawnie: <b>'+esc(v.word)+'</b>'+(ex?'<br><span class="mut">'+esc(ex)+'</span>':'')+'</div><button class="btn full" data-act="revNext">Dalej →</button>':'<input id="rv" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:12px"><button class="btn full" data-act="revCheck">Sprawdź</button><button class="btn sec full" data-act="revSkip" style="margin-top:8px">Nie wiem</button>')+'</div>';
+  return '<div class="xp"><i style="width:'+Math.round(100*R.doneN/Math.max(1,R.total))+'%"></i></div><div class="card glow score" style="margin-top:14px"><div class="mut">Zostało fiszek: '+(R.q.length-R.i)+(c.wrongs>0?' · <span class="badge gold">utrwalanie: jeszcze '+c.need+'×</span>':'')+'</div><div class="big" style="font-size:30px;margin:14px 0">'+esc(v.pl||"?")+'</div><div class="mut">Wpisz '+myLang().adv+'</div>'+(R.ans?'<div class="fb '+(R.ans.ok?"correct":"")+'" style="text-align:left;margin-top:12px">'+(R.ans.ok?(R.ans.near?"Prawie! ":"Dobrze! "):"Niestety. ")+'Poprawnie: <b>'+esc(v.word)+'</b>'+(R.ans.msg?'<br><span class="mut">'+esc(R.ans.msg)+'</span>':'')+(ex?'<br><span class="mut">'+esc(ex)+'</span>':'')+'</div><button class="btn full" data-act="revNext">Dalej →</button>':'<input id="rv" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center;font-size:20px;margin-top:12px"><button class="btn full" data-act="revCheck">Sprawdź</button><div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="revSkip">Nie wiem</button><button class="btn sec sm" data-act="revKnow">✓ Już znam — usuń z listy</button></div><button class="chip" data-act="revEnd" style="margin-top:12px">Zakończ powtórkę</button>')+'</div>';
 }
 const GTOP=["Czasy","Rodzajniki","Przyimki","Czasowniki nieregularne","Tryby warunkowe","Stopniowanie przymiotników","Szyk zdania","Z moich błędów (auto)"];
 function sPractice(kind){
@@ -115,7 +118,7 @@ function sTutor(){
 }
 function sView(){
   switch(S.page){
-    case"tasks":return sTasks();case"learn":return sLearn();case"progress":return sProgress();case"dict":return sDict();case"vocab":return sVocab();
+    case"tasks":return sTasks();case"path":return sPath();case"learn":return sLearn();case"progress":return sProgress();case"dict":return sDict();case"vocab":return sVocab();
     case"review":return sReview();case"grammar":return sPractice("grammar");case"translate":return sPractice("translate");case"pron":return sPron();case"tutor":return sTutor();
     default:return sHome();
   }
