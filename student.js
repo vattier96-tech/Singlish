@@ -7,7 +7,7 @@ function top(){
 }
 function navBar(){
   const T=S.role==="teacher";
-  const items=T?[["panel","📋","Panel"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
+  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
   const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page);
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
@@ -26,10 +26,10 @@ function sHome(){
   const st=me(),T=tasks().filter(forMe).filter(t=>t.date===today()),xp=xpOf(S.sid),rk=rankOf(xp);
   const done=T.filter(t=>best(t)).length,goal=st.goal||T.length||1,pctG=Math.min(100,Math.round(100*done/goal)),due=dueVocab().length;
   const xpPct=rk.next?Math.round(100*(xp-rk.from)/(rk.next-rk.from)):100;
-  const redo=S.attempts.filter(a=>a.studentId===S.sid&&a.redo);
+  const redo=S.attempts.filter(a=>a.studentId===S.sid&&a.redo),tm=tasks().filter(forMe).filter(t=>t.date===addDays(today(),1)).length;
   return '<div class="card glow"><div class="row c nw"><div style="flex:3"><div class="mut">Cześć! Uczysz się: '+myLang().flag+' '+myLang().n+'</div><h2 style="margin:0">'+st.emoji+' '+esc(st.name)+'</h2><div class="mut" style="margin-top:6px">'+rk.name+' · '+xp+' XP · 🔥 seria '+streakOf(S.sid)+' dni</div><div class="xp"><i style="width:'+xpPct+'%"></i></div>'+(rk.next?'<div class="mut" style="margin-top:4px">do kolejnej rangi: '+(rk.next-xp)+' XP</div>':'')+'</div><div class="ring" style="--p:'+pctG+';flex:none"><b>'+done+'/'+goal+'</b></div></div></div>'
   +(redo.length?'<div class="card" style="border-color:var(--bad)"><h3>🔔 Nauczyciel prosi o powtórkę</h3>'+[...new Set(redo.map(a=>a.title))].map(x=>'<div class="mut">• '+esc(x)+'</div>').join("")+'</div>':'')
-  +'<div class="card"><h2>Zadania na dziś</h2>'+(T.length?T.map(taskCard).join(""):'<div class="mut">Brak zadań na dziś. Wejdź w „Zadania", by pograć w wcześniejsze piosenki i bić rekordy.</div>')+'</div>'
+  +'<div class="card"><h2>Zadania na dziś</h2>'+(T.length?T.map(taskCard).join(""):'<div class="mut">Brak zadań na dziś. Wejdź w „Zadania", by pograć w wcześniejsze piosenki i bić rekordy.</div>')+(tm?'<div class="mut" style="margin-top:8px">📅 Jutro: '+tm+' '+(tm===1?'zadanie':'zadań')+'</div>':'')+'</div>'
   +'<div class="card" data-act="startReview" style="cursor:pointer"><div class="row c nw"><div style="flex:none;font-size:34px">🔁</div><div style="flex:3"><h3 style="margin:0">Powtórki słówek</h3><div class="mut">'+(due?due+" słówek czeka na powtórkę":"Wszystko powtórzone 🎉")+'</div></div></div></div>'
   +planCard(st)+recsCard(st);
 }

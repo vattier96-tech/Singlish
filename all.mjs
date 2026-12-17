@@ -18,6 +18,11 @@ const dayAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDa
 const mmss=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
 const stars=n=>"★".repeat(n)+"☆".repeat(Math.max(0,5-n));
 const DAY=864e5;
+const dObj=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const x=dObj(s);x.setDate(x.getDate()+n);return x.toLocaleDateString("sv-SE")};
+const weekStart=s=>addDays(s,-((dObj(s).getDay()+6)%7));
+const DN=["Pn","Wt","Śr","Cz","Pt","Sb","Nd"],DFULL=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"],MN=["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+const fmtD=s=>{const d=dObj(s);return DFULL[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")};
 const norm=s=>String(s==null?"":s).toLowerCase().replace(/[’`]/g,"'").replace(/[^\p{L}\p{N}' ]/gu," ").replace(/\s+/g," ").trim();
 const tokens=line=>line.split(/(\s+)/).map(t=>({t,core:t.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu,"")}));
 const ytId=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(String(u).trim())?String(u).trim():"")};
@@ -31,8 +36,8 @@ const langOf=x=>LANGS[(x&&x.lang)||"en"]||LANGS.en;
 const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
-const newCr=()=>({lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const newCr=()=>({rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
@@ -164,16 +169,16 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.2</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
-  const items=T?[["panel","📋","Panel"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
+  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
   const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page);
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.2</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v3</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -187,10 +192,10 @@ function sHome(){
   const st=me(),T=tasks().filter(forMe).filter(t=>t.date===today()),xp=xpOf(S.sid),rk=rankOf(xp);
   const done=T.filter(t=>best(t)).length,goal=st.goal||T.length||1,pctG=Math.min(100,Math.round(100*done/goal)),due=dueVocab().length;
   const xpPct=rk.next?Math.round(100*(xp-rk.from)/(rk.next-rk.from)):100;
-  const redo=S.attempts.filter(a=>a.studentId===S.sid&&a.redo);
+  const redo=S.attempts.filter(a=>a.studentId===S.sid&&a.redo),tm=tasks().filter(forMe).filter(t=>t.date===addDays(today(),1)).length;
   return '<div class="card glow"><div class="row c nw"><div style="flex:3"><div class="mut">Cześć! Uczysz się: '+myLang().flag+' '+myLang().n+'</div><h2 style="margin:0">'+st.emoji+' '+esc(st.name)+'</h2><div class="mut" style="margin-top:6px">'+rk.name+' · '+xp+' XP · 🔥 seria '+streakOf(S.sid)+' dni</div><div class="xp"><i style="width:'+xpPct+'%"></i></div>'+(rk.next?'<div class="mut" style="margin-top:4px">do kolejnej rangi: '+(rk.next-xp)+' XP</div>':'')+'</div><div class="ring" style="--p:'+pctG+';flex:none"><b>'+done+'/'+goal+'</b></div></div></div>'
   +(redo.length?'<div class="card" style="border-color:var(--bad)"><h3>🔔 Nauczyciel prosi o powtórkę</h3>'+[...new Set(redo.map(a=>a.title))].map(x=>'<div class="mut">• '+esc(x)+'</div>').join("")+'</div>':'')
-  +'<div class="card"><h2>Zadania na dziś</h2>'+(T.length?T.map(taskCard).join(""):'<div class="mut">Brak zadań na dziś. Wejdź w „Zadania", by pograć w wcześniejsze piosenki i bić rekordy.</div>')+'</div>'
+  +'<div class="card"><h2>Zadania na dziś</h2>'+(T.length?T.map(taskCard).join(""):'<div class="mut">Brak zadań na dziś. Wejdź w „Zadania", by pograć w wcześniejsze piosenki i bić rekordy.</div>')+(tm?'<div class="mut" style="margin-top:8px">📅 Jutro: '+tm+' '+(tm===1?'zadanie':'zadań')+'</div>':'')+'</div>'
   +'<div class="card" data-act="startReview" style="cursor:pointer"><div class="row c nw"><div style="flex:none;font-size:34px">🔁</div><div style="flex:3"><h3 style="margin:0">Powtórki słówek</h3><div class="mut">'+(due?due+" słówek czeka na powtórkę":"Wszystko powtórzone 🎉")+'</div></div></div></div>'
   +planCard(st)+recsCard(st);
 }
@@ -481,7 +486,7 @@ function crView(){
       h+='<label>'+f+'</label><textarea data-cr="manual" style="min-height:160px">'+esc(c.manual)+'</textarea>';
     }
   }
-  h+='<div class="row">'+selc("diff","Trudność",[1,2,3,4,5].map(n=>[n,n+" – "+stars(n)]))+'<div><label>Dzień zadania</label><input type="date" data-cr="date" value="'+esc(c.date)+'"></div></div><label>Dla kogo?</label><div class="chips" style="margin-top:6px"><button class="chip '+(!c.assigned.length?"on":"")+'" data-act="assignAll">Wszyscy (ten język)</button>'+S.students.filter(s=>(s.lang||"en")===c.lang).map(s=>'<button class="chip '+(c.assigned.includes(s.id)?"on":"")+'" data-act="assign" data-id="'+s.id+'">'+s.emoji+' '+esc(s.name)+'</button>').join("")+'</div><button class="btn full" data-act="createTask" '+(S.tmp.crBusy?"disabled":"")+'>'+(S.tmp.crBusy?"Zapisuję...":(c.editId?"Zapisz zmiany":"Utwórz zadanie"))+'</button>'+(c.editId?'<button class="btn sec full" data-act="cancelEdit" style="margin-top:8px">Anuluj edycję</button>':'')+'</div>';
+  h+='<div class="row">'+selc("diff","Trudność",[1,2,3,4,5].map(n=>[n,n+" – "+stars(n)]))+'<div><label>Dzień zadania</label><input type="date" data-cr="date" value="'+esc(c.date)+'"></div></div><label>Dla kogo?</label><div class="chips" style="margin-top:6px"><button class="chip '+(!c.assigned.length?"on":"")+'" data-act="assignAll">Wszyscy (ten język)</button>'+S.students.filter(s=>(s.lang||"en")===c.lang).map(s=>'<button class="chip '+(c.assigned.includes(s.id)?"on":"")+'" data-act="assign" data-id="'+s.id+'">'+s.emoji+' '+esc(s.name)+'</button>').join("")+'</div>'+(c.editId?'':'<label>Powtarzaj w dni tygodnia (opcjonalnie — od wybranego dnia)</label><div class="chips" style="margin-top:6px">'+[1,2,3,4,5,6,0].map(w=>'<button class="chip '+(c.rep.includes(w)?"on":"")+'" data-act="rep" data-id="'+w+'">'+DN[(w+6)%7]+'</button>').join("")+'</div>'+(c.rep.length?selc("weeks","Przez ile tygodni",[1,2,3,4,6,8,12].map(x=>[x,x])):''))+'<button class="btn full" data-act="createTask" '+(S.tmp.crBusy?"disabled":"")+'>'+(S.tmp.crBusy?"Zapisuję...":(c.editId?"Zapisz zmiany":"Utwórz zadanie"))+'</button>'+(c.editId?'<button class="btn sec full" data-act="cancelEdit" style="margin-top:8px">Anuluj edycję</button>':'')+'</div>';
   return h;
 }
 function tTasks(){
@@ -525,11 +530,33 @@ function tSettings(){
   return '<h2>Ustawienia</h2><div class="card"><h3>Klucz Gemini na tym urządzeniu</h3><div class="mut" style="margin-bottom:10px">Zapisany tylko w tej przeglądarce i używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny gemini-3.5-flash-lite)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><div class="row"><button class="btn" data-act="saveDev">Zapisz na urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h3>Klucz wspólny (w bazie)</h3><div class="mut" style="margin-bottom:10px">Używany na urządzeniach bez własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'"><label>Model</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>';
 }
 function tView(){
-  switch(S.tpage){case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
+  switch(S.tpage){case"cal":return tCal();case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
 }
 async function saveTask(coll,data){
   const c=S.cr;
-  if(c.editId){delete data.createdAt;await updateDoc(doc(db,coll,c.editId),data)}else await addDoc(collection(db,coll),data);
+  if(c.editId){delete data.createdAt;await updateDoc(doc(db,coll,c.editId),data);return}
+  let dates=[data.date];
+  if(c.rep.length){dates=[];for(let i=0;i<Number(c.weeks)*7;i++){const d=addDays(data.date,i);if(c.rep.includes(dObj(d).getDay()))dates.push(d)}if(!dates.length)dates=[data.date]}
+  for(const d of dates)await addDoc(collection(db,coll),{...data,date:d});
+  if(dates.length>1)toast("Dodano zadanie na "+dates.length+" dni 📅");
+}
+function calTasks(d){
+  const st=S.cal.f?stu(S.cal.f):null;
+  return tasks().filter(t=>t.date===d&&(!st||((t.lang||"en")===(st.lang||"en")&&(!t.assignedTo||!t.assignedTo.length||t.assignedTo.includes(st.id))))).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+}
+function tCal(){
+  const C=S.cal,sel=C.sel,t0=today(),ws=weekStart(sel);
+  const cell=(d,dim)=>{const ts=calTasks(d);return'<div class="cc '+(d===sel?"sel ":"")+(d===t0?"tod ":"")+(dim?"dim":"")+'" data-act="calSel" data-id="'+d+'"><span>'+DN[(dObj(d).getDay()+6)%7]+'</span><b>'+Number(d.slice(8))+'</b><div class="ci">'+ts.slice(0,3).map(x=>(KIND[x.type]||KIND.song)[0]).join("")+(ts.length>3?"+":"")+'</div></div>'};
+  let grid="",label="";
+  if(C.mode==="week"){for(let i=0;i<7;i++)grid+=cell(addDays(ws,i));label=fmtD(ws).split(" ")[1]+" – "+fmtD(addDays(ws,6)).split(" ")[1]+" "+MN[dObj(ws).getMonth()]}
+  else{const first=sel.slice(0,8)+"01",gs=weekStart(first);for(let i=0;i<42;i++){const d=addDays(gs,i);if(i>=35&&d.slice(0,7)!==sel.slice(0,7))break;grid+=cell(d,d.slice(0,7)!==sel.slice(0,7))}label=MN[dObj(sel).getMonth()]+" "+sel.slice(0,4)}
+  const ts=calTasks(sel);
+  const copyDays=[];for(let i=0;i<14;i++){const d=addDays(ws,i);if(d!==sel)copyDays.push(d)}
+  return'<h2>📅 Plan lekcji</h2><div class="card"><div class="row c nw" style="margin-bottom:10px"><button class="btn sec sm" data-act="calNav" data-id="-1" style="flex:none">‹</button><b style="flex:3;text-align:center">'+label+'</b><button class="btn sec sm" data-act="calNav" data-id="1" style="flex:none">›</button></div><div class="row nw" style="margin-bottom:12px"><button class="btn sec sm" data-act="calToday">Dziś</button><button class="btn sm '+(C.mode==="week"?"":"sec")+'" data-act="calMode" data-id="week">Tydzień</button><button class="btn sm '+(C.mode==="month"?"":"sec")+'" data-act="calMode" data-id="month">Miesiąc</button></div><div class="cal '+(C.mode==="month"?"m":"")+'">'+grid+'</div><label>Filtr widoku</label><select data-calf="1"><option value="">Wszyscy uczniowie</option>'+S.students.map(s=>'<option value="'+s.id+'"'+(C.f===s.id?" selected":"")+'>'+s.emoji+' '+esc(s.name)+' '+langOf(s).flag+'</option>').join("")+'</select></div>'
+  +'<div class="card"><div class="row c nw"><h3 style="margin:0;flex:3">'+fmtD(sel)+(sel===t0?" · dziś":(sel<t0?" · minione":""))+'</h3><button class="btn sm" data-act="calAdd" style="flex:none">＋ Dodaj</button></div>'
+  +(ts.length?ts.map(x=>{const k=KIND[x.type]||KIND.song,as=(x.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy z tym językiem",n=x.type==="song"?x.gaps.length:(x.items||[]).length;
+    return'<div class="q" style="margin-top:12px"><div class="row c nw"><div style="flex:none;font-size:24px">'+k[0]+'</div><div style="flex:3"><b>'+esc(x.title)+'</b><div class="mut">'+k[1]+' '+langOf(x).flag+' · '+stars(x.difficulty||3)+' · '+n+' poz. · '+esc(as)+'</div></div></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="editTask" data-id="'+x.id+'" data-type="'+x.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="copyOpen" data-id="'+x.id+'">Kopiuj na dni…</button><button class="btn danger sm" data-act="delTask" data-id="'+x.id+'" data-type="'+x.type+'">✕</button></div><div class="row nw" style="margin-top:8px"><input type="date" id="mv_'+x.id+'" value="'+x.date+'" style="margin:0"><button class="btn sec sm" data-act="moveTask" data-id="'+x.id+'" data-type="'+x.type+'" style="flex:none">Przenieś</button></div>'
+    +(C.copyFor===x.id?'<div style="margin-top:10px"><label>Wybierz dni (dwa tygodnie)</label><div class="chips" style="margin-top:6px">'+copyDays.map(d=>'<button class="chip '+(C.copyDates.includes(d)?"on":"")+'" data-act="copyDay" data-id="'+d+'">'+DN[(dObj(d).getDay()+6)%7]+' '+Number(d.slice(8))+'</button>').join("")+'</div><button class="btn sm" data-act="copyApply" data-id="'+x.id+'" data-type="'+x.type+'">Skopiuj na wybrane dni ('+C.copyDates.length+')</button></div>':'')+'</div>'}).join(""):'<div class="mut" style="margin-top:8px">Brak zadań tego dnia. Dodaj zadanie — pojawi się uczniom automatycznie w tym dniu.</div>')+'</div>';
 }
 async function createTask(){
   const c=S.cr;
@@ -586,6 +613,7 @@ document.addEventListener("change",e=>{
   const t=e.target,d=t.dataset||{};
   if(d.cr){S.cr[d.cr]=t.value;if(d.cr==="lang"){S.cr.assigned=[];render(true)}else if(d.cr==="gapMode")render(true)}
   else if(d.tf){S.tf[d.tf]=t.value;render(true)}
+  else if(d.calf){S.cal.f=t.value;render(true)}
   else if(t.id==="psrc"){const P=S.pron,s=S.songs.find(x=>x.id===t.value);P.src=t.value;P.res={};P.lines=s?s.lines.filter(l=>l.trim()).slice(0,20):[];render(true)}
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.aid){S.tmp.open=S.tmp.open||{};S.tmp.open[d.dataset.aid]=d.open}},true);
@@ -650,6 +678,16 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"rep":{const w=Number(id),a=S.cr.rep,i=a.indexOf(w);if(i>=0)a.splice(i,1);else a.push(w);render(true);break}
+      case"calNav":{const n=Number(id);if(S.cal.mode==="week")S.cal.sel=addDays(S.cal.sel,7*n);else{const d=dObj(S.cal.sel.slice(0,8)+"01");d.setMonth(d.getMonth()+n);S.cal.sel=d.toLocaleDateString("sv-SE")}render(true);break}
+      case"calToday":S.cal.sel=today();render(true);break;
+      case"calMode":S.cal.mode=id;render(true);break;
+      case"calSel":S.cal.sel=id;S.cal.copyFor="";S.cal.copyDates=[];render(true);break;
+      case"calAdd":S.cr={...newCr(),date:S.cal.sel,lang:S.cal.f&&stu(S.cal.f)?stu(S.cal.f).lang||"en":"en",assigned:S.cal.f?[S.cal.f]:[]};S.tpage="tasks";render(true);window.scrollTo(0,0);break;
+      case"moveTask":{const v=$("#mv_"+id).value;if(!v)break;await updateDoc(doc(db,el.dataset.type==="song"?"songs":"sets",id),{date:v});S.cal.sel=v;toast("Przeniesiono na "+v+" ✓");render(true);break}
+      case"copyOpen":S.cal.copyFor=S.cal.copyFor===id?"":id;S.cal.copyDates=[];render(true);break;
+      case"copyDay":{const a=S.cal.copyDates,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
+      case"copyApply":{const t=getTask(id,el.dataset.type);if(!t||!S.cal.copyDates.length)break;const coll=el.dataset.type==="song"?"songs":"sets";for(const d of S.cal.copyDates){const x={...t};delete x.id;delete x.type;x.date=d;x.createdAt=Date.now();await addDoc(collection(db,coll),x)}toast("Skopiowano na "+S.cal.copyDates.length+" dni ✓");S.cal.copyFor="";S.cal.copyDates=[];render(true);break}
       case"editTask":startEdit(id,el.dataset.type);break;
       case"cancelEdit":S.cr=newCr();render(true);break;
       case"dup":{const t=getTask(id,el.dataset.type);const d={...t};delete d.id;delete d.type;d.date=today();d.createdAt=Date.now();await addDoc(collection(db,el.dataset.type==="song"?"songs":"sets"),d);toast("Skopiowano na dziś ✓");break}

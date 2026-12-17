@@ -18,6 +18,7 @@ document.addEventListener("change",e=>{
   const t=e.target,d=t.dataset||{};
   if(d.cr){S.cr[d.cr]=t.value;if(d.cr==="lang"){S.cr.assigned=[];render(true)}else if(d.cr==="gapMode")render(true)}
   else if(d.tf){S.tf[d.tf]=t.value;render(true)}
+  else if(d.calf){S.cal.f=t.value;render(true)}
   else if(t.id==="psrc"){const P=S.pron,s=S.songs.find(x=>x.id===t.value);P.src=t.value;P.res={};P.lines=s?s.lines.filter(l=>l.trim()).slice(0,20):[];render(true)}
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.aid){S.tmp.open=S.tmp.open||{};S.tmp.open[d.dataset.aid]=d.open}},true);
@@ -82,6 +83,16 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"rep":{const w=Number(id),a=S.cr.rep,i=a.indexOf(w);if(i>=0)a.splice(i,1);else a.push(w);render(true);break}
+      case"calNav":{const n=Number(id);if(S.cal.mode==="week")S.cal.sel=addDays(S.cal.sel,7*n);else{const d=dObj(S.cal.sel.slice(0,8)+"01");d.setMonth(d.getMonth()+n);S.cal.sel=d.toLocaleDateString("sv-SE")}render(true);break}
+      case"calToday":S.cal.sel=today();render(true);break;
+      case"calMode":S.cal.mode=id;render(true);break;
+      case"calSel":S.cal.sel=id;S.cal.copyFor="";S.cal.copyDates=[];render(true);break;
+      case"calAdd":S.cr={...newCr(),date:S.cal.sel,lang:S.cal.f&&stu(S.cal.f)?stu(S.cal.f).lang||"en":"en",assigned:S.cal.f?[S.cal.f]:[]};S.tpage="tasks";render(true);window.scrollTo(0,0);break;
+      case"moveTask":{const v=$("#mv_"+id).value;if(!v)break;await updateDoc(doc(db,el.dataset.type==="song"?"songs":"sets",id),{date:v});S.cal.sel=v;toast("Przeniesiono na "+v+" ✓");render(true);break}
+      case"copyOpen":S.cal.copyFor=S.cal.copyFor===id?"":id;S.cal.copyDates=[];render(true);break;
+      case"copyDay":{const a=S.cal.copyDates,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
+      case"copyApply":{const t=getTask(id,el.dataset.type);if(!t||!S.cal.copyDates.length)break;const coll=el.dataset.type==="song"?"songs":"sets";for(const d of S.cal.copyDates){const x={...t};delete x.id;delete x.type;x.date=d;x.createdAt=Date.now();await addDoc(collection(db,coll),x)}toast("Skopiowano na "+S.cal.copyDates.length+" dni ✓");S.cal.copyFor="";S.cal.copyDates=[];render(true);break}
       case"editTask":startEdit(id,el.dataset.type);break;
       case"cancelEdit":S.cr=newCr();render(true);break;
       case"dup":{const t=getTask(id,el.dataset.type);const d={...t};delete d.id;delete d.type;d.date=today();d.createdAt=Date.now();await addDoc(collection(db,el.dataset.type==="song"?"songs":"sets"),d);toast("Skopiowano na dziś ✓");break}

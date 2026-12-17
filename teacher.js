@@ -21,7 +21,7 @@ function crView(){
       h+='<label>'+f+'</label><textarea data-cr="manual" style="min-height:160px">'+esc(c.manual)+'</textarea>';
     }
   }
-  h+='<div class="row">'+selc("diff","Trudność",[1,2,3,4,5].map(n=>[n,n+" – "+stars(n)]))+'<div><label>Dzień zadania</label><input type="date" data-cr="date" value="'+esc(c.date)+'"></div></div><label>Dla kogo?</label><div class="chips" style="margin-top:6px"><button class="chip '+(!c.assigned.length?"on":"")+'" data-act="assignAll">Wszyscy (ten język)</button>'+S.students.filter(s=>(s.lang||"en")===c.lang).map(s=>'<button class="chip '+(c.assigned.includes(s.id)?"on":"")+'" data-act="assign" data-id="'+s.id+'">'+s.emoji+' '+esc(s.name)+'</button>').join("")+'</div><button class="btn full" data-act="createTask" '+(S.tmp.crBusy?"disabled":"")+'>'+(S.tmp.crBusy?"Zapisuję...":(c.editId?"Zapisz zmiany":"Utwórz zadanie"))+'</button>'+(c.editId?'<button class="btn sec full" data-act="cancelEdit" style="margin-top:8px">Anuluj edycję</button>':'')+'</div>';
+  h+='<div class="row">'+selc("diff","Trudność",[1,2,3,4,5].map(n=>[n,n+" – "+stars(n)]))+'<div><label>Dzień zadania</label><input type="date" data-cr="date" value="'+esc(c.date)+'"></div></div><label>Dla kogo?</label><div class="chips" style="margin-top:6px"><button class="chip '+(!c.assigned.length?"on":"")+'" data-act="assignAll">Wszyscy (ten język)</button>'+S.students.filter(s=>(s.lang||"en")===c.lang).map(s=>'<button class="chip '+(c.assigned.includes(s.id)?"on":"")+'" data-act="assign" data-id="'+s.id+'">'+s.emoji+' '+esc(s.name)+'</button>').join("")+'</div>'+(c.editId?'':'<label>Powtarzaj w dni tygodnia (opcjonalnie — od wybranego dnia)</label><div class="chips" style="margin-top:6px">'+[1,2,3,4,5,6,0].map(w=>'<button class="chip '+(c.rep.includes(w)?"on":"")+'" data-act="rep" data-id="'+w+'">'+DN[(w+6)%7]+'</button>').join("")+'</div>'+(c.rep.length?selc("weeks","Przez ile tygodni",[1,2,3,4,6,8,12].map(x=>[x,x])):''))+'<button class="btn full" data-act="createTask" '+(S.tmp.crBusy?"disabled":"")+'>'+(S.tmp.crBusy?"Zapisuję...":(c.editId?"Zapisz zmiany":"Utwórz zadanie"))+'</button>'+(c.editId?'<button class="btn sec full" data-act="cancelEdit" style="margin-top:8px">Anuluj edycję</button>':'')+'</div>';
   return h;
 }
 function tTasks(){
@@ -65,11 +65,33 @@ function tSettings(){
   return '<h2>Ustawienia</h2><div class="card"><h3>Klucz Gemini na tym urządzeniu</h3><div class="mut" style="margin-bottom:10px">Zapisany tylko w tej przeglądarce i używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny gemini-3.5-flash-lite)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><div class="row"><button class="btn" data-act="saveDev">Zapisz na urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h3>Klucz wspólny (w bazie)</h3><div class="mut" style="margin-bottom:10px">Używany na urządzeniach bez własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'"><label>Model</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>';
 }
 function tView(){
-  switch(S.tpage){case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
+  switch(S.tpage){case"cal":return tCal();case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
 }
 async function saveTask(coll,data){
   const c=S.cr;
-  if(c.editId){delete data.createdAt;await updateDoc(doc(db,coll,c.editId),data)}else await addDoc(collection(db,coll),data);
+  if(c.editId){delete data.createdAt;await updateDoc(doc(db,coll,c.editId),data);return}
+  let dates=[data.date];
+  if(c.rep.length){dates=[];for(let i=0;i<Number(c.weeks)*7;i++){const d=addDays(data.date,i);if(c.rep.includes(dObj(d).getDay()))dates.push(d)}if(!dates.length)dates=[data.date]}
+  for(const d of dates)await addDoc(collection(db,coll),{...data,date:d});
+  if(dates.length>1)toast("Dodano zadanie na "+dates.length+" dni 📅");
+}
+function calTasks(d){
+  const st=S.cal.f?stu(S.cal.f):null;
+  return tasks().filter(t=>t.date===d&&(!st||((t.lang||"en")===(st.lang||"en")&&(!t.assignedTo||!t.assignedTo.length||t.assignedTo.includes(st.id))))).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+}
+function tCal(){
+  const C=S.cal,sel=C.sel,t0=today(),ws=weekStart(sel);
+  const cell=(d,dim)=>{const ts=calTasks(d);return'<div class="cc '+(d===sel?"sel ":"")+(d===t0?"tod ":"")+(dim?"dim":"")+'" data-act="calSel" data-id="'+d+'"><span>'+DN[(dObj(d).getDay()+6)%7]+'</span><b>'+Number(d.slice(8))+'</b><div class="ci">'+ts.slice(0,3).map(x=>(KIND[x.type]||KIND.song)[0]).join("")+(ts.length>3?"+":"")+'</div></div>'};
+  let grid="",label="";
+  if(C.mode==="week"){for(let i=0;i<7;i++)grid+=cell(addDays(ws,i));label=fmtD(ws).split(" ")[1]+" – "+fmtD(addDays(ws,6)).split(" ")[1]+" "+MN[dObj(ws).getMonth()]}
+  else{const first=sel.slice(0,8)+"01",gs=weekStart(first);for(let i=0;i<42;i++){const d=addDays(gs,i);if(i>=35&&d.slice(0,7)!==sel.slice(0,7))break;grid+=cell(d,d.slice(0,7)!==sel.slice(0,7))}label=MN[dObj(sel).getMonth()]+" "+sel.slice(0,4)}
+  const ts=calTasks(sel);
+  const copyDays=[];for(let i=0;i<14;i++){const d=addDays(ws,i);if(d!==sel)copyDays.push(d)}
+  return'<h2>📅 Plan lekcji</h2><div class="card"><div class="row c nw" style="margin-bottom:10px"><button class="btn sec sm" data-act="calNav" data-id="-1" style="flex:none">‹</button><b style="flex:3;text-align:center">'+label+'</b><button class="btn sec sm" data-act="calNav" data-id="1" style="flex:none">›</button></div><div class="row nw" style="margin-bottom:12px"><button class="btn sec sm" data-act="calToday">Dziś</button><button class="btn sm '+(C.mode==="week"?"":"sec")+'" data-act="calMode" data-id="week">Tydzień</button><button class="btn sm '+(C.mode==="month"?"":"sec")+'" data-act="calMode" data-id="month">Miesiąc</button></div><div class="cal '+(C.mode==="month"?"m":"")+'">'+grid+'</div><label>Filtr widoku</label><select data-calf="1"><option value="">Wszyscy uczniowie</option>'+S.students.map(s=>'<option value="'+s.id+'"'+(C.f===s.id?" selected":"")+'>'+s.emoji+' '+esc(s.name)+' '+langOf(s).flag+'</option>').join("")+'</select></div>'
+  +'<div class="card"><div class="row c nw"><h3 style="margin:0;flex:3">'+fmtD(sel)+(sel===t0?" · dziś":(sel<t0?" · minione":""))+'</h3><button class="btn sm" data-act="calAdd" style="flex:none">＋ Dodaj</button></div>'
+  +(ts.length?ts.map(x=>{const k=KIND[x.type]||KIND.song,as=(x.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy z tym językiem",n=x.type==="song"?x.gaps.length:(x.items||[]).length;
+    return'<div class="q" style="margin-top:12px"><div class="row c nw"><div style="flex:none;font-size:24px">'+k[0]+'</div><div style="flex:3"><b>'+esc(x.title)+'</b><div class="mut">'+k[1]+' '+langOf(x).flag+' · '+stars(x.difficulty||3)+' · '+n+' poz. · '+esc(as)+'</div></div></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="editTask" data-id="'+x.id+'" data-type="'+x.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="copyOpen" data-id="'+x.id+'">Kopiuj na dni…</button><button class="btn danger sm" data-act="delTask" data-id="'+x.id+'" data-type="'+x.type+'">✕</button></div><div class="row nw" style="margin-top:8px"><input type="date" id="mv_'+x.id+'" value="'+x.date+'" style="margin:0"><button class="btn sec sm" data-act="moveTask" data-id="'+x.id+'" data-type="'+x.type+'" style="flex:none">Przenieś</button></div>'
+    +(C.copyFor===x.id?'<div style="margin-top:10px"><label>Wybierz dni (dwa tygodnie)</label><div class="chips" style="margin-top:6px">'+copyDays.map(d=>'<button class="chip '+(C.copyDates.includes(d)?"on":"")+'" data-act="copyDay" data-id="'+d+'">'+DN[(dObj(d).getDay()+6)%7]+' '+Number(d.slice(8))+'</button>').join("")+'</div><button class="btn sm" data-act="copyApply" data-id="'+x.id+'" data-type="'+x.type+'">Skopiuj na wybrane dni ('+C.copyDates.length+')</button></div>':'')+'</div>'}).join(""):'<div class="mut" style="margin-top:8px">Brak zadań tego dnia. Dodaj zadanie — pojawi się uczniom automatycznie w tym dniu.</div>')+'</div>';
 }
 async function createTask(){
   const c=S.cr;

@@ -78,3 +78,11 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;margin:8px 0}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;border-bottom:1px solid var(--ln);text-align:left}
 .sp{height:6px}.big{font-size:22px;font-weight:800}
 @media(max-width:520px){.hero{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px}
+.cc{text-align:center;padding:8px 2px;border-radius:14px;background:var(--c1);border:1px solid var(--ln);cursor:pointer;min-height:76px}
+.cc span{display:block;font-size:10px;color:var(--mut)}.cc b{font-size:16px}
+.cc.sel{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent}.cc.sel span{color:#fff}
+.cc.tod{box-shadow:0 0 0 2px var(--p) inset}.cc.dim{opacity:.35}
+.cc .ci{font-size:11px;min-height:14px;margin-top:3px;word-break:break-all}
+.cal.m .cc{min-height:54px}
