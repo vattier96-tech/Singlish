@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Singlish">
 <meta name="theme-color" content="#090a17">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
-<title>Singlish v14</title>
+<title>Singlish v15</title>
 <style>
 :root{--bg:#090a17;--c1:rgba(255,255,255,.055);--ln:rgba(255,255,255,.09);--tx:#f1f2ff;--mut:#9ba1c7;--a:#8b5cf6;--b:#22d3ee;--p:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -463,7 +463,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v14</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v15</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -472,7 +472,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v14</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v15</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -927,9 +927,10 @@ function evalEx(ex,st,val){
   const ans=ex.type==="choice"?ex.options[st.pick]:ex.type==="tiles"?st.built.map(i=>ex.tiles[i]).join(" "):val;
   const n=norm(ans),strip=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   if(accept.includes(n))return{ok:true,given:ans};
-  if(accept.map(strip).includes(strip(ans)))return{ok:true,typo:true,given:ans,note:"Brakuje znaków diakrytycznych. Poprawnie: "+ex.answer+". Dodałem to zdanie do Powtórki błędów."};
+  if(accept.map(strip).includes(strip(ans)))return{ok:true,diac:true,given:ans,note:"Pełna pisownia: "+ex.answer+" (brak znaków specjalnych to nie błąd)."};
   const swap=(a,b)=>{if(a.length!==b.length)return false;const d=[];for(let i=0;i<a.length;i++)if(a[i]!==b[i])d.push(i);return d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]]};
-  if((ex.type==="type"||ex.type==="listen")&&accept.some(a=>a.length>5&&(lev(a,n)===1||swap(a,n))))return{ok:true,typo:true,given:ans,note:"Poprawnie: "+ex.answer+" — Ty wpisałeś: "+ans+". Dodałem to zdanie do Powtórki błędów."};
+  const sn=strip(ans);
+  if((ex.type==="type"||ex.type==="listen")&&accept.some(a=>{const sa=strip(a);return sa.length>5&&(lev(sa,sn)===1||swap(sa,sn))}))return{ok:true,typo:true,given:ans,note:"Poprawnie: "+ex.answer+" — Ty wpisałeś: "+ans+". Dodałem to zdanie do Powtórki błędów."};
   return{ok:false,given:ans};
 }
 function lesWrong(ex){
@@ -956,7 +957,7 @@ function lessonView(){
     body='<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div><div class="tarea">'+st.built.map((i,p)=>'<button class="tk" data-act="lesUntile" data-id="'+p+'" '+(chk?"disabled":"")+'>'+esc(ex.tiles[i])+'</button>').join("")+'</div><div class="tarea" style="border:0">'+bank.map(x=>'<button class="tk" data-act="lesTile" data-id="'+x.i+'" '+(chk?"disabled":"")+'>'+esc(x.t)+'</button>').join("")+'</div>';
   }else if(ex.type==="type"||ex.type==="listen"){
     const lis=ex.type==="listen";
-    body=(lis?'<div style="text-align:center;margin-bottom:16px">'+mascotHtml("talk",90)+'<div class="row" style="margin-top:8px"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>';
+    body=(lis?'<div style="text-align:center;margin-bottom:16px">'+mascotHtml("talk",90)+'<div class="row" style="margin-top:8px"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>'+(chk?'':charTiles(ex.answer,ex.alt));
   }else if(ex.type==="speak"){
     body='<div class="big" style="font-size:22px;margin-bottom:12px">Powiedz na głos:</div><div class="card glow" style="font-size:22px;line-height:1.7">'+wordsHtml(ex.answer)+'</div><div class="row nw" style="margin:12px 0"><button class="btn sec" data-act="speak" data-id="0">🔊 Posłuchaj wzoru</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut">Dotknij słowa, żeby zobaczyć, jak je wymówić.</div>'+(st.sp?speechResultHtml(st.sp):'');
   }else if(ex.type==="match"){
@@ -1294,7 +1295,7 @@ async function callTurn(inp){
   const C=S.call,lg=myLang();C.phase="eval";render(true);
   const elapsed=Math.round((Date.now()-C.t0)/1000);C.turn++;
   const hist=C.msgs.map(m=>(m.role==="ai"?"Rozmówca: ":"Uczeń: ")+m.text).join("\n");
-  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej. Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
+  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej (przy odpowiedzi tekstowej ignoruj brak znaków diakrytycznych, wielkich liter i interpunkcji — uczeń nie ma ich na klawiaturze). Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
   const parts=[{text:txt}];if(inp.audio)parts.push({inlineData:{mimeType:"audio/wav",data:inp.audio}});
   try{
     const o=await aiCall([{role:"user",parts}],true);
@@ -1324,7 +1325,7 @@ function callView(){
   }
   const last=[...C.msgs].reverse().find(m=>m.role==="ai"),prevMe=[...C.msgs].reverse().find(m=>m.role==="me");
   const busy=C.phase==="eval";
-  return'<div class="lw"><div class="row c nw" style="margin-bottom:14px"><div style="flex:3"><b>📞 '+esc(C.caller)+'</b><div class="mut">'+esc(C.scenario)+'</div></div><div class="timer" style="flex:none">⏱ <span id="ct">'+mmss(Math.floor((Date.now()-C.t0)/1000))+'</span></div></div><div class="card glow" style="text-align:center">'+mascotHtml(busy?"normal":"talk",90)+(C.subs&&last?'<div style="font-size:19px;line-height:1.6;margin-top:10px">'+wordsHtml(last.text)+'</div><div class="mut">'+esc(last.pl||"")+'</div>':'<div class="mut" style="margin-top:10px">🎧 Słuchaj uważnie i odpowiedz. Napisy możesz włączyć, jeśli się zgubisz.</div>')+'<div class="row nw" style="margin-top:12px"><button class="btn sec sm" data-act="callReplay">🔊 Powtórz</button><button class="btn sec sm" data-act="callReplay" data-id="1">🐢 Wolniej</button><button class="btn sec sm" data-act="callSubs">'+(C.subs?"🙈 Ukryj napisy":"📝 Napisy")+'</button></div></div>'+(prevMe?'<div class="mut" style="text-align:center">Twoja ostatnia odpowiedź: „'+esc(prevMe.text)+'” · '+prevMe.score+'%'+(prevMe.fix?'<br><span style="color:#fde68a">'+esc(prevMe.fix)+'</span>':'')+'</div>':'')+'</div><div class="lbot">'+(busy?'<button class="btn full" disabled>Rozmówca odpowiada…</button>':(C.typed?'<div class="row nw"><textarea id="ctext" style="min-height:48px;height:48px;flex:4;margin:0" autocapitalize="off" placeholder="Wpisz odpowiedź..."></textarea><button class="btn" data-act="callSend" style="flex:none">Wyślij</button></div>':micBtn("call",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="callType">✍️ Wpisz zamiast mówić</button></div>'))+'<button class="btn danger full" data-act="callEnd" style="margin-top:10px">📵 Rozłącz</button></div>';
+  return'<div class="lw"><div class="row c nw" style="margin-bottom:14px"><div style="flex:3"><b>📞 '+esc(C.caller)+'</b><div class="mut">'+esc(C.scenario)+'</div></div><div class="timer" style="flex:none">⏱ <span id="ct">'+mmss(Math.floor((Date.now()-C.t0)/1000))+'</span></div></div><div class="card glow" style="text-align:center">'+mascotHtml(busy?"normal":"talk",90)+(C.subs&&last?'<div style="font-size:19px;line-height:1.6;margin-top:10px">'+wordsHtml(last.text)+'</div><div class="mut">'+esc(last.pl||"")+'</div>':'<div class="mut" style="margin-top:10px">🎧 Słuchaj uważnie i odpowiedz. Napisy możesz włączyć, jeśli się zgubisz.</div>')+'<div class="row nw" style="margin-top:12px"><button class="btn sec sm" data-act="callReplay">🔊 Powtórz</button><button class="btn sec sm" data-act="callReplay" data-id="1">🐢 Wolniej</button><button class="btn sec sm" data-act="callSubs">'+(C.subs?"🙈 Ukryj napisy":"📝 Napisy")+'</button></div></div>'+(prevMe?'<div class="mut" style="text-align:center">Twoja ostatnia odpowiedź: „'+esc(prevMe.text)+'” · '+prevMe.score+'%'+(prevMe.fix?'<br><span style="color:#fde68a">'+esc(prevMe.fix)+'</span>':'')+'</div>':'')+'</div><div class="lbot">'+(busy?'<button class="btn full" disabled>Rozmówca odpowiada…</button>':(C.typed?'<div class="row nw"><textarea id="ctext" style="min-height:48px;height:48px;flex:4;margin:0" autocapitalize="off" placeholder="Wpisz odpowiedź..."></textarea><button class="btn" data-act="callSend" style="flex:none">Wyślij</button></div>'+langCharTiles()+'':micBtn("call",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="callType">✍️ Wpisz zamiast mówić</button></div>'))+'<button class="btn danger full" data-act="callEnd" style="margin-top:10px">📵 Rozłącz</button></div>';
 }
 
 
@@ -1332,6 +1333,13 @@ const LAD=[10/1440,0.25,1,3,7,14,30,60,120,240];
 const BOXN=["Nowe","Uczę się","Uczę się","Utrwalam","Utrwalam","Dobrze znam","Dobrze znam","Opanowane","Opanowane","Opanowane"];
 const KINDS=["w2p","p2w","listen","type","listen","type","type","type","type","type"];
 const ARTS=/^(el|la|los|las|un|una|unos|unas|der|die|das|ein|eine|le|les|l'|une|il|lo|gli|uno|o|os|as|um|uma|the|an|to)\s+/i;
+const charTiles=(text,alts)=>{
+  const all=[String(text||""),...(alts||[])].join(" "),set=[...new Set([...all].filter(ch=>/[^\x00-\x7F]/.test(ch)&&/[\p{L}¿¡]/u.test(ch)))];
+  if(!set.length)return"";
+  return'<div class="mut" style="margin:10px 0 4px">Znaki specjalne — dotknij, aby wstawić:</div><div class="tarea" style="border:0;padding:0">'+set.map(ch=>'<button class="tk" data-act="insChar" data-ch="'+esc(ch)+'">'+esc(ch)+'</button>').join("")+'</div>';
+};
+const LANG_CHARS={es:"á é í ó ú ü ñ ¿ ¡",de:"ä ö ü ß",fr:"é è ê ë à â ç î ï ô ù û ü œ",it:"à è é ì ò ù",pt:"á à â ã ç é ê í ó ô õ ú"};
+const langCharTiles=()=>{const c=LANG_CHARS[myCode()];return c?'<div class="tarea" style="border:0;padding:0;margin-top:8px">'+c.split(" ").map(ch=>'<button class="tk" data-act="insChar" data-ch="'+esc(ch)+'">'+esc(ch)+'</button>').join("")+'</div>':""};
 const stripArt=w=>String(w).trim().replace(ARTS,"");
 const altNoArt=w=>{const x=stripArt(w);return x&&x!==String(w).trim()?[x]:[]};
 const myCW=()=>S.cwords.filter(c=>c.studentId===S.sid&&(c.lang||"en")===myCode());
@@ -1445,7 +1453,7 @@ function srsView(){
     body=tag+'<div class="mut">'+(k.kind==="w2p"?"Co to znaczy?":"Jak to będzie w języku obcym?")+'</div><div class="big" style="font-size:26px;margin:6px 0">'+esc(k.kind==="w2p"?c.w:c.pl)+'</div>'+(k.kind==="w2p"?sayRow:'')+k.opts.map((o,i)=>'<button class="opt '+(st.pick===i?"sel ":"")+(chk&&i===k.ci?"good ":"")+(chk&&st.pick===i&&i!==k.ci?"badx":"")+'" data-act="srsPick" data-id="'+i+'" '+(chk?"disabled":"")+'>'+esc(o)+'</button>').join("");
     if(!chk)bar='<div class="lbot"><button class="btn full" data-act="srsCheck">Sprawdź</button></div>';
   }else if(k.kind==="listen"||k.kind==="type"){
-    body=tag+(k.kind==="listen"?'<div style="text-align:center">'+mascotHtml("talk",80)+'<div class="mut">Wpisz słowo, które słyszysz</div>'+sayRow+'</div>':'<div class="mut">Jak to będzie w języku obcym?</div><div class="big" style="font-size:26px;margin:6px 0 14px">'+esc(c.pl)+'</div>')+'<textarea id="sin" '+(chk?"disabled":"")+' style="min-height:70px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?(st.val||""):"")+'</textarea>';
+    body=tag+(k.kind==="listen"?'<div style="text-align:center">'+mascotHtml("talk",80)+'<div class="mut">Wpisz słowo, które słyszysz</div>'+sayRow+'</div>':'<div class="mut">Jak to będzie w języku obcym?</div><div class="big" style="font-size:26px;margin:6px 0 14px">'+esc(c.pl)+'</div>')+'<textarea id="sin" '+(chk?"disabled":"")+' style="min-height:70px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?(st.val||""):"")+'</textarea>'+(chk?'':charTiles(c.w,altNoArt(c.w)));
     if(!chk)bar='<div class="lbot"><button class="btn full" data-act="srsCheck">Sprawdź</button></div>';
   }else{
     body=tag+'<div class="mut">Czy pamiętasz to słowo?</div><div class="big" style="font-size:26px;margin:6px 0">'+esc(c.w)+'</div>'+sayRow+(R.flip||chk?'<div class="card">'+cwInfoHtml(c)+'</div>':'');
@@ -1889,6 +1897,7 @@ document.addEventListener("click",async e=>{
       case"cwFav":await toggleFav(id);break;
       case"cwDel":if(confirm("Usunąć to słowo ze słownika kursu?")){await deleteDoc(doc(db,"cwords",id));closeSheet();render(true)}break;
       case"addcw":{const d=S.tmp.sheetD;if(d){const e0=(d.examples||[])[0]||{};await addCWords([{w:d.word,pl:d.pl,pron:d.pronPl,g:d.pos,ex:e0.en||"",ex_pl:e0.pl||"",ctx:d.note||""}],"podgląd słowa");toast("Dodano do powtórek kursu ✓");closeSheet()}break}
+      case"insChar":{const t=$("#lin")||$("#sin")||$("#ctext");if(t&&!t.disabled){const a=t.selectionStart!=null?t.selectionStart:t.value.length,b2=t.selectionEnd!=null?t.selectionEnd:a,ch=el.dataset.ch||"";t.value=t.value.slice(0,a)+ch+t.value.slice(b2);const p=a+ch.length;t.focus();try{t.setSelectionRange(p,p)}catch(e){}}break}
       case"flagEx":await flagExercise();break;
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
       case"lesDone":stopPlay();S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
