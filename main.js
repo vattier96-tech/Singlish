@@ -1,7 +1,7 @@
 
 function render(force){
   if(!force){
-    if((S.page==="play"||S.page==="lesson")&&S.role==="student")return;
+    if((S.page==="play"||S.page==="lesson"||S.page==="call")&&S.role==="student")return;
     const a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("#app").contains(a))return;
   }
@@ -9,9 +9,11 @@ function render(force){
   const app=$("#app");
   if(!S.role){app.innerHTML=vHome();return}
   if(S.role==="student"&&!me()){app.innerHTML=vPicker();return}
-  if(S.role==="student"&&S.page==="lesson"&&S.les){app.innerHTML=lessonView();if(S.les.phase==="run"&&!S.les.checked&&/type|listen/.test(S.les.queue[S.les.i].type))setTimeout(()=>{const i=$("#lin");if(i&&S.les.queue[S.les.i].type==="type")i.focus()},60);return}
+  if(S.role==="student"&&S.page==="lesson"&&S.les){app.innerHTML=lessonView();if(S.les.phase==="run"&&!S.les.checked&&/type|listen/.test(S.les.queue[S.les.i].type))setTimeout(()=>{const i=$("#lin");if(i&&S.les.queue[S.les.i].type==="type")i.focus()},60);if(S.les.phase==="video"&&S.les.video&&S.les.video.id)startLessonVideo();return}
+  if(S.role==="student"&&S.page==="call"&&S.call){app.innerHTML=callView();return}
   if(S.role==="student"&&S.page==="play"&&S.play){app.innerHTML=top()+pView();startPlay();return}
   app.innerHTML=top()+(S.role==="teacher"?tView():sView())+navBar();
+  if(S.role==="teacher"&&S.auto&&S.auto.enabled&&!S.tmp.autoTried&&S.students.length){S.tmp.autoTried=true;setTimeout(()=>autoSongs(false),1500)}
   if(S.page==="tutor"&&S.role==="student")window.scrollTo(0,document.body.scrollHeight);
 }
 const SUBS=["dict","review","grammar","translate","pron","tutor","vocab"];
@@ -38,8 +40,8 @@ async function buildPath(){
   const O=S.onb||initOnb(),prof=O.profile||{level:"A0",goal:"",notes:"",pace:"normal"};
   S.tmp.pathBusy=true;S.err="";render(true);
   try{
-    const units=await genUnits(prof,[],2);
-    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,prog:{},xp:0,recent:[],learned:[],createdAt:Date.now()});
+    const start=START[prof.level]||0,units=syllabusUnits(myCode(),start,2);
+    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,sylNext:start+2,prog:{},xp:0,recent:[],learned:[],mistakes:[],createdAt:Date.now()});
     S.onb=null;toast("Kurs gotowy! 🐓");
   }catch(er){S.err=er.message}
   S.tmp.pathBusy=false;render(true);
@@ -100,6 +102,21 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"mistakes":openMistakes();break;
+      case"newsStart":await openNews();break;
+      case"callStart":await startCall();break;
+      case"callAnswer":answerCall();break;
+      case"callEnd":case"callBack":clearCall();S.call=null;S.mic=null;S.page="path";render(true);break;
+      case"callAgain":clearCall();await startCall();break;
+      case"callReplay":{const l=[...S.call.msgs].reverse().find(x=>x.role==="ai");if(l)speakText(l.text);break}
+      case"callSubs":S.call.subs=!S.call.subs;render(true);break;
+      case"callType":S.call.typed=true;render(true);break;
+      case"callSend":{const tx=($("#ctext").value||"").trim();if(!tx){toast("Wpisz odpowiedź");break}await callTurn({text:tx});break}
+      case"videoDone":stopPlay();startLesson();break;
+      case"autoToggle":{const A=autoCfg();let v;if(id==="enabled")v=!A.enabled;else if(id==="publish")v=A.publish!==true;else v=A.clean===false;await setDoc(doc(db,"settings","auto"),{[id]:v},{merge:true});if(id==="enabled"&&v)S.tmp.autoTried=false;break}
+      case"autoSave":await setDoc(doc(db,"settings","auto"),{perDay:Number($("#au_n").value)||1,prefs:$("#au_p").value.trim()},{merge:true});toast("Zapisano ✓");break;
+      case"autoRun":await autoSongs(true);break;
+      case"approve":await updateDoc(doc(db,el.dataset.type==="song"?"songs":"sets",id),{draft:false});toast("Zatwierdzono — uczniowie zobaczą zadanie ✓");break;
       case"vtab":S.tmp.vtab=id;render(true);break;
       case"vKnow":await updateDoc(doc(db,"vocab",id),{mastered:true,box:5});toast("Słówko oznaczone jako opanowane ✓");break;
       case"vBack":await updateDoc(doc(db,"vocab",id),{mastered:false,box:1,due:Date.now()});break;
@@ -113,13 +130,13 @@ document.addEventListener("click",async e=>{
       case"cchat":S.page="cchat";render(true);break;
       case"ccsend":await sendCChat($("#ccin").value);break;
       case"ccsugg":await sendCChat(id);break;
-      case"teachNext":{const L=S.les;if(L.ci>=L.teach.length-1)startLesson();else{L.ci++;render(true);window.scrollTo(0,0)}break}
+      case"teachNext":{const L=S.les;if(L.ci>=L.teach.length-1){if(L.video&&(L.video.id||L.video.query)){L.phase="video";render(true);window.scrollTo(0,0)}else startLesson()}else{L.ci++;render(true);window.scrollTo(0,0)}break}
       case"teachPrev":S.les.ci=Math.max(0,S.les.ci-1);render(true);window.scrollTo(0,0);break;
       case"lesTeach":sheet(S.les.teach.map(teachHtml).join(""));break;
       case"lesVocab":{let n=0;for(const w of (S.les.teach||[]).flatMap(c=>c.words)){if(await addVocab({word:w.w,pl:w.pl},"kurs: "+S.les.title))n++}toast(n?"Dodano "+n+" słówek do fiszek ✓":"Te słówka już są w fiszkach");break}
       case"openLesson":await openLesson(Number(el.dataset.u),Number(el.dataset.l));break;
       case"lesStart":startLesson();break;
-      case"lesClose":if(confirm("Wyjść z lekcji? Postęp tej lekcji przepadnie.")){S.page="path";S.les=null;render(true)}break;
+      case"lesClose":if(confirm("Wyjść z lekcji? Postęp tej lekcji przepadnie.")){stopPlay();S.page="path";S.les=null;render(true)}break;
       case"lesPick":S.les.st.pick=Number(id);render(true);break;
       case"lesTile":S.les.st.built.push(Number(id));render(true);break;
       case"lesUntile":S.les.st.built.splice(Number(id),1);render(true);break;
@@ -128,11 +145,11 @@ document.addEventListener("click",async e=>{
       case"lesL":{const L=S.les;L.st.selL=Number(id);render(true);break}
       case"lesR":{const L=S.les,st=L.st,j=Number(id),ex=L.queue[L.i];if(st.selL<0){toast("Najpierw wybierz słowo z lewej");break}
         if(st.selL===j){st.matched.push(j);st.selL=-1;sfx("ok");if(st.matched.length===ex.pairs.length){L.checked=true;L.res={ok:true,given:""};L.doneCount++;L.log.push({id:ex.id,answer:"dopasowanie",given:"",status:"correct"})}}
-        else{L.hearts--;L.mistakes++;st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
+        else{L.hearts--;L.mistakes++;noteWrong(ex);st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
         render(true);break}
       case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";sfx("fail");render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
-      case"lesDone":S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
+      case"lesDone":stopPlay();S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
       case"speak":{if(el.dataset.t!=null&&S.pron)speakText(S.pron.lines[Number(el.dataset.t)],{slow:id==="1"});else speakEx(id==="1");break}
       case"sayw":speakText(el.dataset.w,{slow:!!el.dataset.slow});break;
       case"wordp":await wordSheet(el.dataset.w);break;
@@ -170,9 +187,9 @@ document.addEventListener("click",async e=>{
       case"saveAtt":{const a=S.attempts.find(x=>x.id===id),ad=$("#adj_"+id),adj=ad?Number(ad.value)||0:0,upd={teacherComment:$("#c_"+id).value,reviewed:true};if(ad){upd.adj=adj;Object.assign(upd,recalc(a,a.overrides||{},adj))}await updateDoc(doc(db,"attempts",id),upd);toast("Zapisano ✓");break}
       case"toggle":{const a=S.attempts.find(x=>x.id===id);await updateDoc(doc(db,"attempts",id),{[el.dataset.f]:!a[el.dataset.f]});break}
       case"delAtt":if(confirm("Usunąć ten wynik?"))await deleteDoc(doc(db,"attempts",id));break;
-      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim();k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");toast("Zapisano na tym urządzeniu ✓");render(true);break}
-      case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("gmodel");render(true);break;
-      case"saveCfg":await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite"});toast("Zapisano w bazie ✓");break;
+      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim(),yk=$("#d_yt").value.trim();yk?localStorage.setItem("ytkey",yk):localStorage.removeItem("ytkey");k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");toast("Zapisano na tym urządzeniu ✓");render(true);break}
+      case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("gmodel");localStorage.removeItem("ytkey");render(true);break;
+      case"saveCfg":await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite",ytKey:$("#s_yt").value.trim()});toast("Zapisano w bazie ✓");break;
     }
   }catch(er){S.err=er.message;S.tmp.genBusy=false;S.tmp.dictBusy=false;S.chatBusy=false;render(true)}
 });

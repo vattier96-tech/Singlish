@@ -45,12 +45,13 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
 sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");
 onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
+onSnapshot(doc(db,"settings","auto"),s=>{S.auto=s.data()||null;render()},fail);
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3200)};
 const sheet=h=>{const s=$("#sheet");s.innerHTML='<div class="bk" data-act="closeSheet"></div><div class="pan">'+h+'<button class="btn sec full" data-act="closeSheet" style="margin-top:10px">Zamknij</button></div>';s.classList.add("on")};
@@ -59,7 +60,7 @@ const closeSheet=()=>$("#sheet").classList.remove("on");
 const me=()=>S.students.find(s=>s.id===S.sid);
 const stu=id=>S.students.find(s=>s.id===id);
 const tasks=()=>[...S.songs.map(s=>({...s,type:"song"})),...S.sets.map(s=>({...s,type:s.kind}))];
-const forMe=t=>(t.lang||"en")===myCode()&&(!t.assignedTo||!t.assignedTo.length||t.assignedTo.includes(S.sid));
+const forMe=t=>!t.draft&&(t.lang||"en")===myCode()&&(!t.assignedTo||!t.assignedTo.length||t.assignedTo.includes(S.sid));
 const best=(t,sid)=>S.attempts.filter(a=>a.studentId===(sid||S.sid)&&a.taskId===t.id).reduce((m,a)=>(!m||a.score>m.score)?a:m,null);
 const est=(a,r)=>(a.overrides&&a.overrides[r.id])||r.status;
 const errN=a=>(a.results||[]).filter(r=>est(a,r)!=="correct").length;
@@ -206,6 +207,8 @@ function sfx(n,k){
     case"fail":[392,330,262].forEach((f,i)=>tone(f,i*.18,.3,"sine",.12));break;
     case"rec":tone(880,0,.08,"sine",.1);tone(1175,.09,.1,"sine",.1);break;
     case"recstop":tone(1175,0,.08,"sine",.1);tone(880,.09,.1,"sine",.1);break;
+    case"ring":[0,.4].forEach(o=>{tone(900,o,.12,"square",.05);tone(700,o+.14,.12,"square",.05)});break;
+    case"hang":tone(320,0,.28,"sawtooth",.06,180);break;
     case"crow":tone(420,0,.16,"sawtooth",.05,760);tone(760,.17,.2,"sawtooth",.05,520);tone(520,.4,.4,"sawtooth",.05,330);break;
   }}catch(e){}
 }
@@ -300,6 +303,7 @@ async function micFinish(){
   clearTimeout(REC.timer);const m=S.mic;if(!m)return;m.phase="eval";sfx("recstop");render(true);
   try{
     const rec=recStop();
+    if(m.kind==="call"){S.mic=null;if(rec.secs<0.4){toast("Nagranie jest za krótkie — mów dłużej.");S.call.phase="talk";render(true);return}await callTurn({audio:rec.b64});return}
     if(rec.secs<0.4)throw new Error("Nagranie jest za krótkie — dotknij 🎤 i mów dłużej.");
     const expected=m.kind==="pron"?S.pron.lines[m.idx]:S.les.queue[S.les.i].answer;
     const r=await evalSpeech(expected,rec.b64,myLang());
@@ -325,7 +329,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v6</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v8</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -334,7 +338,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v6</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v8</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -672,7 +676,7 @@ function sPath(){
   const units=(P.units||[]).map((u,ui)=>'<div class="unit"><div class="mut" style="color:#fff8e6">Jednostka '+(ui+1)+'</div><h3 style="margin:2px 0">'+esc(u.title)+'</h3><div class="mut" style="color:#fff8e6">'+esc(u.desc||"")+'</div></div><div style="text-align:center">'+u.lessons.map((t,li)=>{
     const d=isDone(P,ui,li),isCur=cur&&cur.u===ui&&cur.l===li,state=d?"done":isCur?"cur":"lock",pr2=P.prog&&P.prog[ui+"_"+li],off=offs[k++%8];
     return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+esc(t)+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr2.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
-  return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
+  return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+'<div class="tiles" style="margin:14px 0"><div class="tile" data-act="mistakes"><span class="em">🔁</span><b>Powtórka błędów</b><span>'+((P.mistakes||[]).length?(P.mistakes||[]).length+' do powtórki':'brak błędów')+'</span></div><div class="tile" data-act="callStart"><span class="em">📞</span><b>Rozmowa telefoniczna</b><span>około minuty z Puszkiem</span></div><div class="tile" data-act="newsStart"><span class="em">📰</span><b>Prawdziwa wiadomość</b><span>czytanie artykułu dnia</span></div></div>'+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
 }
 function sCChat(){
   const P=pathOf();if(!P)return'<div class="card mut">Najpierw rozpocznij kurs.</div>';
@@ -696,11 +700,6 @@ async function genUnits(profile,doneTitles,n){
   const units=(o.units||[]).filter(u=>u.title&&Array.isArray(u.lessons)&&u.lessons.length).map(u=>({title:String(u.title),desc:String(u.desc||""),lessons:u.lessons.slice(0,5).map(String)})).slice(0,3);
   if(!units.length)throw new Error("AI nie ułożyło kursu. Spróbuj ponownie.");
   return units;
-}
-async function extendPath(P){
-  const done=nodesOf(P).filter(n=>isDone(P,n.u,n.l)).map(n=>n.title);
-  const add=await genUnits(P.profile||{},done,1);
-  await updateDoc(doc(db,"paths",P.id),{units:[...P.units,...add]});
 }
 async function sendCChat(text){
   const C=S.cc,P=pathOf();if(!text.trim()||C.busy||!P)return;
@@ -744,16 +743,17 @@ function cleanEx(e,i){
 
 async function genLesson(P,u,l){
   const lg=myLang(),un=P.units[u],title=un.lessons[l],pr=P.profile||{level:P.level};
+  const role=(un.roles&&un.roles[l])||"vocab",test=role==="test",nEx=test?14:12;
   const recent=(P.recent||[]).slice(-3).map(r=>r.t+" ("+r.acc+"%"+(r.wrong&&r.wrong.length?", pomyłki: "+r.wrong.map(w=>w.o).join(", "):"")+")").join("; ");
   const learned=(P.learned||[]).slice(-40).join(", ");
   const pace=pr.pace==="fast"?"szybkie — uczeń radzi sobie świetnie, podnieś trudność":pr.pace==="slow"?"wolne — uczeń ma trudności, tłumacz prościej i więcej powtarzaj":"normalne";
-  const o=await ai("Jesteś nauczycielem "+lg.g+" prowadzącym kurs OD ZERA dla Polaka w aplikacji w stylu Duolingo. Poziom ucznia: "+(pr.level||"A0")+". Cel: "+(pr.goal||"ogólny")+". Uwagi o uczniu: "+(pr.notes||"brak")+". Tempo: "+pace+". Jednostka: \""+un.title+"\". Lekcja: \""+title+"\". Ostatnie wyniki w kursie: "+(recent||"to początek kursu")+". Słowa już poznane w kursie (możesz je powtarzać): "+(learned||"brak")+". WAŻNE: opieraj się wyłącznie na materiale tego kursu, nie na żadnych piosenkach ani zadaniach spoza kursu. Wprowadź maksymalnie 5-6 NOWYCH słów, resztę buduj z już poznanych. Ma być dużo NAUCZANIA: najpierw 3 karty z wyjaśnieniami (teach), potem ćwiczenia. Karty teach: (1) 'Nowe słowa' — 4-6 słów z tłumaczeniem i wymową zapisaną polskimi literami (pron); (2) 'Jak to działa' — wyjaśnienie zasady, gramatyki albo wymowy po polsku, 4-7 zdań, prosto, z porównaniem do polskiego, plus 2-3 przykłady; (3) 'W praktyce' — 3 przykładowe zdania lub mini-dialog z tłumaczeniem. Każdy przykład: t = zdanie w języku "+lg.n+", pl = tłumaczenie, pron = wymowa polskimi literami. Ćwiczenia: 12 od łatwych do trudniejszych: 4x choice (wybór tłumaczenia lub uzupełnienia), 1x match (4 pary: a = słowo w języku "+lg.n+", b = polskie), 3x tiles (polskie polecenie, answer = zdanie w języku "+lg.n+", tiles = 2-3 dodatkowe mylące słowa), 2x type (przetłumacz z polskiego, answer + ewentualnie alt), 1x listen (answer = krótkie zdanie do wysłuchania i wpisania), 1x speak (answer = krótkie zdanie do przeczytania na głos). Polecenia (prompt) po polsku, odpowiedzi (answer) w języku "+lg.n+". Każde ćwiczenie z 'explanation' po polsku (1-2 zdania: dlaczego tak). Zwróć JSON: {\"teach\":[{\"title\":\"\",\"body\":\"\",\"examples\":[{\"t\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}]}],\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\"}]}");
+  const o=await ai("Jesteś doświadczonym lektorem "+lg.g+" i piszesz lekcję do kursu OD ZERA dla Polaka, ułożonego jak dobry podręcznik: program zgodny z poziomami CEFR i typowym układem podręczników do nauki "+lg.g+" (jednostka tematyczna + zagadnienie gramatyczne, lekcje: słownictwo, gramatyka, dialog i słuchanie, test). Poziom ucznia: "+(pr.level||"A0")+". Cel: "+(pr.goal||"ogólny")+". Uwagi o uczniu: "+(pr.notes||"brak")+". Tempo: "+pace+". Jednostka: \""+un.title+"\""+(un.grammar?" (zagadnienie gramatyczne: "+un.grammar+")":"")+". Lekcja: \""+title+"\". "+(ROLE_TXT[role]||"")+" Ostatnie wyniki w kursie: "+(recent||"to początek kursu")+". Słowa już poznane w kursie (możesz je powtarzać): "+(learned||"brak")+". WAŻNE: opieraj się wyłącznie na materiale tego kursu, nie na piosenkach ani zadaniach spoza kursu. "+(test?"Nie wprowadzaj nowych słów. ":"Wprowadź maksymalnie 5-6 NOWYCH słów, resztę buduj z już poznanych. ")+"Ma być dużo NAUCZANIA: najpierw 3 karty z wyjaśnieniami (teach), potem ćwiczenia. Karty teach: (1) 'Nowe słowa' lub 'Powtórka' — słowa z tłumaczeniem i wymową zapisaną polskimi literami (pron); (2) 'Jak to działa' — wyjaśnienie zasady, gramatyki albo wymowy po polsku, 4-7 zdań, prosto, z porównaniem do polskiego, plus 2-3 przykłady; (3) 'W praktyce' — 3 przykładowe zdania lub mini-dialog z tłumaczeniem. Każdy przykład: t = zdanie w języku "+lg.n+", pl = tłumaczenie, pron = wymowa polskimi literami. Ćwiczenia: "+nEx+" od łatwych do trudniejszych: 4x choice, 1x match (4 pary: a = słowo w języku "+lg.n+", b = polskie), "+(test?4:3)+"x tiles (polskie polecenie, answer = zdanie w języku "+lg.n+", tiles = 2-3 dodatkowe mylące słowa), "+(test?3:2)+"x type (przetłumacz z polskiego, answer + ewentualnie alt), 1x listen (answer = krótkie zdanie), 1x speak (answer = krótkie zdanie). Polecenia (prompt) po polsku, odpowiedzi (answer) w języku "+lg.n+". Każde ćwiczenie z 'explanation' po polsku (1-2 zdania). Dodatkowo pole video: query = fraza do wyszukiwarki YouTube, która znajdzie krótki film edukacyjny dla uczących się języka "+lg.n+" na temat tej lekcji (preferuj filmy z napisami), watch = 2-3 punkty po polsku, na co zwrócić uwagę podczas oglądania. Zwróć JSON: {\"teach\":[{\"title\":\"\",\"body\":\"\",\"examples\":[{\"t\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}]}],\"video\":{\"query\":\"\",\"watch\":[\"\"]},\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\"}]}");
   const ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
   if(ex.length<6)throw new Error("AI przygotowało za mało ćwiczeń. Spróbuj jeszcze raz.");
-  const teach=(o.teach||[]).filter(c=>c&&c.title).map(c=>({title:String(c.title),body:String(c.body||""),examples:(c.examples||[]).filter(e=>e&&e.t).map(e=>({t:String(e.t),pl:String(e.pl||""),pron:String(e.pron||"")})).slice(0,4),words:(c.words||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,7)})).slice(0,4);
+  const teach=(o.teach||[]).filter(c=>c&&c.title).map(c=>({title:String(c.title),body:String(c.body||""),examples:(c.examples||[]).filter(e=>e&&e.t).map(e=>({t:String(e.t),pl:String(e.pl||""),pron:String(e.pron||"")})).slice(0,6),words:(c.words||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,7)})).slice(0,4);
   if(!teach.length)throw new Error("AI nie przygotowało wyjaśnień. Spróbuj jeszcze raz.");
-  const words=teach.flatMap(c=>c.words);
-  return{teach,words:words.slice(0,8).map(w=>({w:w.w,pl:w.pl})),exercises:ex,createdAt:Date.now()};
+  const words=teach.flatMap(c=>c.words),v=o.video||{};
+  return{teach,video:{query:String(v.query||""),watch:(v.watch||[]).map(String).slice(0,3)},words:words.slice(0,8).map(w=>({w:w.w,pl:w.pl})),exercises:ex,createdAt:Date.now()};
 }
 const newSt=ex=>({sp:null,pick:-1,built:[],val:"",selL:-1,matched:[],right:ex.type==="match"?shuffle(ex.pairs.map((_,i)=>i)):[]});
 
@@ -765,12 +765,17 @@ async function openLesson(u,l){
   try{
     const id=P.id+"_"+(P.createdAt||0)+"_"+u+"_"+l,ref=doc(db,"lessons",id),sn=await getDoc(ref);
     let data;if(sn.exists())data=sn.data();else{data=await genLesson(P,u,l);await setDoc(ref,data)}
+    if(data.video&&data.video.query&&!data.video.tried){
+      data.video.tried=true;
+      try{if(ytKey()){const vids=await ytSearch(data.video.query,"&videoCaption=closedCaption&relevanceLanguage="+myCode());if(vids&&vids.length){data.video.id=vids[0].id;data.video.title=vids[0].title;data.video.channel=vids[0].channel}}}catch(e){data.video.tried=false}
+      if(data.video.tried)updateDoc(ref,{video:data.video}).catch(()=>{});
+    }
     const teach=(data.teach&&data.teach.length)?data.teach:[{title:P.units[u].lessons[l],body:data.tip||"",examples:[],words:(data.words||[]).map(w=>({w:w.w,pl:w.pl,pron:""}))}];
-    S.les={phase:"teach",ci:0,u,l,title:P.units[u].lessons[l],teach,learn:teach.flatMap(c=>c.words.map(w=>w.w)),words:data.words||[],base:data.exercises,first:!isDone(P,u,l)};
+    S.les={phase:"teach",ci:0,u,l,title:P.units[u].lessons[l],teach,video:data.video||null,learn:teach.flatMap(c=>c.words.map(w=>w.w)),words:data.words||[],base:data.exercises,first:!isDone(P,u,l)};
     render(true);
   }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
 }
-const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>':'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
+const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?(c.tap?'<div style="font-size:17px;line-height:1.8">'+wordsHtml(c.body)+'</div><div class="row nw" style="margin-top:10px"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'">🔊 Przeczytaj na głos</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'" data-slow="1">🐢</button></div><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć tłumaczenie.</div>':'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>'):'')+(c.link?'<div style="margin-top:10px"><a style="color:var(--b)" target="_blank" rel="noopener" href="'+esc(c.link.url)+'">'+esc(c.link.label)+'</a></div>':'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
 function startLesson(){
   const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);
 }
@@ -784,7 +789,7 @@ function evalEx(ex,st,val){
   return{ok:false,given:ans};
 }
 function lesWrong(ex){
-  const L=S.les;L.hearts--;L.mistakes++;
+  const L=S.les;L.hearts--;L.mistakes++;noteWrong(ex);
   if(!ex.retry){L.queue.push({...ex,retry:true,id:ex.id+"r"});L.total++}
 }
 function lessonView(){
@@ -792,6 +797,7 @@ function lessonView(){
   const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="lesTeach">📖</button><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
   if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:80px">'+mascotHtml("talk",120)+'<h3>Puszek przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
   if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none">'+mascotHtml("talk",64)+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
+  if(L.phase==="video")return videoView();
   if(L.phase==="win"){
     const acc=Math.round(100*(L.log.filter(x=>x.status==="correct").length)/Math.max(1,L.log.length));
     return'<div class="lw" style="text-align:center;padding-top:20px">'+mascotHtml("happy",130)+'<h1>Lekcja ukończona!</h1><div class="big-stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(i*.2)+'s">'+(i<L.stars?"★":"☆")+'</span>').join("")+'</div><div class="stats" style="margin-top:20px"><div class="stat"><b>+'+L.xp+'</b><span>XP</span></div><div class="stat"><b>'+acc+'%</b><span>trafność</span></div><div class="stat"><b>'+mmss(L.secs)+'</b><span>czas</span></div></div><div class="mut">'+esc(L.msg||"")+'</div></div><div class="lbot ok"><button class="btn full" data-act="lesDone">Kontynuuj</button><button class="chip" data-act="lesVocab" style="margin-top:10px">＋ Dodaj słówka z lekcji do fiszek</button></div>';
@@ -845,6 +851,7 @@ function lesCheck(){
 }
 
 async function finishLesson(){
+  if(S.les.side)return finishSide();
   const L=S.les,P=pathOf();
   const stars=L.mistakes===0?3:L.mistakes<=2?2:1,secs=Math.round((Date.now()-L.t0)/1000),xp=L.first?10+5*stars:5;
   L.stars=stars;L.xp=xp;L.secs=secs;L.msg=L.mistakes===0?"Bezbłędnie! 👏":"Dobra robota! Ćwicz dalej, a będzie jeszcze lepiej.";L.phase="win";sfx("win");[0,1,2].forEach(i=>{if(i<stars)setTimeout(()=>sfx("star",i),500+i*200)});render(true);
@@ -856,7 +863,7 @@ async function finishLesson(){
   const pace=recent.length>=2?(avg>=90?"fast":avg<=60?"slow":"normal"):((P.profile&&P.profile.pace)||"normal");
   const learned=[...new Set([...(P.learned||[]),...(L.learn||[])])].slice(-80);
   try{
-    await updateDoc(doc(db,"paths",P.id),{["prog."+L.u+"_"+L.l]:{done:true,stars:Math.max(prev.stars||0,stars),at:Date.now()},xp:increment(xp),recent,learned,"profile.pace":pace});
+    await updateDoc(doc(db,"paths",P.id),{["prog."+L.u+"_"+L.l]:{done:true,stars:Math.max(prev.stars||0,stars),at:Date.now()},xp:increment(xp),recent,learned,"profile.pace":pace,mistakes:(()=>{const m=new Map();[...(P.mistakes||[]),...(L.wrongEx||[])].forEach(e=>m.set(mkey(e),e));return [...m.values()].slice(-40)})()});
     await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: "+L.title,lang:myCode(),difficulty:3,seconds:secs,hints:0,results:L.log.map(r=>({...r,explanation:"",category:""})),errors:L.log.length-ok,total:n,score:ok*10,maxScore:n*10,stars:stars+2>5?5:stars+2,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
     const remaining=nodesOf(P).filter(x=>!isDone(P,x.u,x.l)&&!(x.u===L.u&&x.l===L.l)).length;
     if(remaining<=2){toast("Puszek układa kolejne lekcje… 🐓");await extendPath({...P,recent,learned,profile:{...(P.profile||{}),pace},prog:{...(P.prog||{}),[L.u+"_"+L.l]:{done:true}}})}
@@ -875,6 +882,212 @@ async function askAsst(q){
   try{const r=await aiCall(S.tmp.asst.map(m=>({role:m.role,parts:[{text:m.text}]})),false,sys);S.tmp.asst.push({role:"model",text:r.trim()})}
   catch(e){S.tmp.asst.push({role:"model",text:"⚠️ "+e.message})}
   asstSheet(false);
+}
+
+const TOP=["Alfabet, wymowa i powitania","Przedstawianie się, kraje i narodowości","Liczby, wiek i numer telefonu","Rodzina i opis osób","Jedzenie i picie, zamawianie","Dom i mieszkanie","Dzień, godziny i rutyna","Zakupy, ubrania i ceny","Miasto i kierunki","Czas wolny i hobby","Pogoda i pory roku","Opowiadanie o przeszłości","Plany i przyszłość","Podróże i doświadczenia"];
+const GR={
+en:["to be: I am / you are; wymowa i pisownia","to be w pytaniach i przeczeniach; zaimki osobowe","have got; how old…?; liczby","przymiotniki dzierżawcze, 's, przymiotniki","Present Simple; a/an, some/any","there is / there are; przyimki miejsca","Present Simple (he/she/it); przysłówki częstotliwości","this/that; how much; can/can't","tryb rozkazujący; przyimki ruchu","like + -ing; Present Continuous","Present Continuous vs Simple; stopniowanie przymiotników","Past Simple (regularne i nieregularne)","going to; will","Present Perfect – podstawy"],
+es:["ser: yo soy / tú eres; alfabet i wymowa","ser i llamarse; zaimki osobowe; pytania","tener; liczby; ¿cuántos años tienes?","rodzaj i liczba, przymiotniki, zaimki dzierżawcze","czasowniki regularne -ar/-er/-ir w teraźniejszym; rodzajniki","hay / estar; przyimki miejsca","czasowniki zwrotne; ir, hacer; godziny","wskazujące (este/ese); gustar; ceny","tryb rozkazujący; przyimki kierunku (a, en, de)","estar + gerundio; gustar + bezokolicznik","comparativos; muy/mucho; pory roku","pretérito perfecto i pretérito indefinido","ir a + bezokolicznik; futuro simple","pretérito imperfecto – podstawy"],
+de:["sein: ich bin, du bist; alfabet i wymowa (ä, ö, ü, ß)","sein, heißen, kommen aus; zaimki osobowe; szyk zdania","haben; liczby; pytania z W-","rodzajniki (der/die/das), liczba mnoga, zaimki dzierżawcze","czasowniki regularne w teraźniejszym; biernik (den/einen)","es gibt; przyimki miejsca (podstawy)","czasowniki rozdzielnie złożone; godziny","przeczenie nicht/kein; können/möchten; ceny","tryb rozkazujący; przyimki kierunku (nach, zu, in)","czasowniki modalne (müssen, wollen, können); mögen","stopniowanie przymiotników; pory roku","Perfekt (haben/sein + Partizip II)","werden + bezokolicznik; Futur I","Präteritum – podstawy (war, hatte)"],
+fr:["être: je suis, tu es; alfabet, akcenty i wymowa","être, s'appeler; zaimki osobowe; pytania","avoir; liczby; quel âge as-tu ?","rodzaj i liczba, przymiotniki, dzierżawcze (mon, ma, mes)","czasowniki -er w teraźniejszym; rodzajniki, partitif","il y a; przyimki miejsca","czasowniki zwrotne; aller, faire; godziny","przymiotniki wskazujące (ce, cette); combien; ne…pas","impératif; przyimki (à, au, en, dans)","aimer + bezokolicznik; futur proche","stopniowanie (plus/moins); pory roku","passé composé (avoir/être)","futur simple; futur proche","imparfait – podstawy"],
+it:["essere: io sono, tu sei; alfabet i wymowa (c, g, gli)","essere, chiamarsi; zaimki osobowe; pytania","avere; liczby; quanti anni hai?","rodzaj i liczba, przymiotniki, dzierżawcze","czasowniki -are/-ere/-ire w teraźniejszym; rodzajniki","c'è / ci sono; przyimki miejsca","czasowniki zwrotne; andare, fare; godziny","questo/quello; costare; piacere","imperativo; przyimki złożone (nel, sul, alla)","piacere + bezokolicznik; stare + gerundio","stopniowanie przymiotników; pory roku","passato prossimo (avere/essere)","futuro semplice; stare per","imperfetto – podstawy"],
+pt:["ser: eu sou, tu és; alfabet i wymowa (samogłoski nosowe)","ser, chamar-se; zaimki osobowe; pytania","ter; liczby; quantos anos tens?","rodzaj i liczba, przymiotniki, dzierżawcze","czasowniki -ar/-er/-ir w teraźniejszym; rodzajniki","há / estar; przyimki miejsca","czasowniki zwrotne; ir, fazer; godziny","demonstrativos (este/esse); gostar de; ceny","imperativo; przyimki kierunku (a, para, em)","gostar de + bezokolicznik; estar a + bezokolicznik","comparativos; pory roku","pretérito perfeito","ir + bezokolicznik; futuro simples","pretérito imperfeito – podstawy"]};
+const START={A0:0,A1:3,A2:8,B1:12,B2:13};
+const ROLES=["vocab","grammar","dialog","test"];
+const ROLE_TXT={
+ vocab:"To lekcja SŁOWNICTWA: wprowadź 5-6 nowych słów lub zwrotów z tematu jednostki (z wymową), ćwiczenia głównie rozpoznawanie i tłumaczenie.",
+ grammar:"To lekcja GRAMATYKI: wyjaśnij dokładnie zagadnienie jednostki (reguła, wyjątki, odmiana zapisana w body jako lista wierszy), pokaż 3-4 przykłady; ćwiczenia: uzupełnianie, przekształcanie, składanie zdań.",
+ dialog:"To lekcja DIALOGU I SŁUCHANIA: karta 'W praktyce' to krótki dialog (4-6 replik, każda w osobnej pozycji examples z tłumaczeniem); ćwiczenia: rozumienie, słuchanie i mówienie.",
+ test:"To TEST JEDNOSTKI: nie wprowadzaj nowych słów; karty teach to zwięzłe podsumowanie jednostki (słowa i reguła); przygotuj 14 ćwiczeń mieszanych, trudniejszych niż zwykle."};
+function sylUnit(code,i){const g=(GR[code]||GR.en)[i];return{title:TOP[i],desc:"Gramatyka: "+g,grammar:g,syl:i,roles:ROLES,lessons:["Słownictwo: "+TOP[i],"Gramatyka: "+g.split(";")[0],"Dialog i słuchanie","Test jednostki"]}}
+const syllabusUnits=(code,from,n)=>{const a=[];for(let i=from;i<Math.min(TOP.length,from+n);i++)a.push(sylUnit(code,i));return a};
+async function extendPath(P){
+  const code=P.lang||myCode(),nx=P.sylNext!=null?P.sylNext:(P.units||[]).length;
+  let add;
+  if(nx<TOP.length)add=syllabusUnits(code,nx,1);
+  else{const done=nodesOf(P).filter(n=>isDone(P,n.u,n.l)).map(n=>n.title);add=(await genUnits(P.profile||{},done,1)).map(u=>({...u,roles:ROLES}))}
+  await updateDoc(doc(db,"paths",P.id),{units:[...P.units,...add],sylNext:nx+1});
+}
+
+const mkey=e=>e.type+"|"+(e.answer||(e.pairs||[]).map(p=>p.a).join(","));
+const storeEx=e=>{const o={type:e.type,prompt:e.prompt||"",answer:e.answer||"",alt:e.alt||[],explanation:e.explanation||""};if(e.options){o.options=e.options;o.ci=e.ci}if(e.tiles)o.tiles=e.tiles;if(e.pairs)o.pairs=e.pairs;return o};
+function noteWrong(ex){const L=S.les;L.wrongEx=L.wrongEx||[];if(ex.type!=="speak"&&!L.wrongEx.some(w=>mkey(w)===mkey(ex)))L.wrongEx.push(storeEx(ex))}
+function openMistakes(){
+  const P=pathOf(),M=(P&&P.mistakes)||[];
+  if(!M.length){toast("Brak błędów do powtórki 🎉");return}
+  const pick=shuffle(M).slice(0,10).map((e,i)=>({...e,id:"m"+i}));
+  S.page="lesson";S.les={phase:"run",side:"review",title:"Powtórka błędów",teach:[],base:pick,first:false,words:[],learn:[],wrongEx:[]};startLesson();
+}
+async function finishSide(){
+  const L=S.les,P=pathOf();
+  const stars=L.mistakes===0?3:L.mistakes<=2?2:1,secs=Math.round((Date.now()-L.t0)/1000),xp=L.side==="review"?6+3*stars:12+4*stars;
+  L.stars=stars;L.xp=xp;L.secs=secs;L.msg=L.side==="review"?(L.mistakes===0?"Wszystkie dawne błędy opanowane! 👏":"Trudniejsze pytania wrócą do Ciebie przy kolejnej powtórce."):"Czytasz prawdziwe wiadomości — świetnie!";
+  L.phase="win";sfx("win");[0,1,2].forEach(i=>{if(i<stars)setTimeout(()=>sfx("star",i),500+i*200)});render(true);
+  const ok=L.log.filter(x=>x.status==="correct").length,n=L.log.length,upd={xp:increment(xp)};
+  if(L.side==="review"){const ran=new Set(L.base.map(mkey)),wk=new Set((L.wrongEx||[]).map(mkey));upd.mistakes=(P.mistakes||[]).filter(m=>!ran.has(mkey(m))||wk.has(mkey(m)))}
+  if(L.side==="news")upd.learned=[...new Set([...(P.learned||[]),...(L.learn||[])])].slice(-80);
+  try{
+    await updateDoc(doc(db,"paths",P.id),upd);
+    await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: "+(L.side==="review"?"Powtórka błędów":L.title),lang:myCode(),difficulty:3,seconds:secs,hints:0,results:L.log.map(r=>({...r,explanation:"",category:""})),errors:L.log.length-ok,total:n,score:ok*10,maxScore:n*10,stars:stars+2>5?5:stars+2,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
+  }catch(e){S.err=e.message}
+}
+
+async function fetchNews(code){
+  const base="https://"+code+".wikinews.org/w/api.php",q=p=>fetch(base+"?"+p+"&format=json&origin=*").then(r=>r.json());
+  const rc=await q("action=query&list=recentchanges&rctype=new&rcnamespace=0&rclimit=40");
+  const titles=[...new Set(((rc.query||{}).recentchanges||[]).map(x=>x.title))];
+  for(const t of shuffle(titles).slice(0,8)){
+    const r=await q("action=query&prop=extracts|info&inprop=url&explaintext=1&exsectionformat=plain&titles="+encodeURIComponent(t));
+    const pg=Object.values((r.query||{}).pages||{})[0],txt=((pg&&pg.extract)||"").trim();
+    if(txt.length>500)return{title:pg.title,text:txt.slice(0,3000),url:pg.fullurl||("https://"+code+".wikinews.org/wiki/"+encodeURIComponent(t))};
+  }
+  throw new Error("Nie znaleziono teraz odpowiedniej wiadomości w Wikinews. Spróbuj później.");
+}
+async function openNews(){
+  const P=pathOf();if(!P)return;
+  const lg=myLang(),pr=P.profile||{},n=S.tmp.newsN||0;
+  S.page="lesson";S.les={phase:"loading",title:"Artykuł dnia"};render(true);
+  try{
+    const ref=doc(db,"lessons",P.id+"_news_"+today()+"_"+n),sn=await getDoc(ref);let data;
+    if(sn.exists())data=sn.data();
+    else{
+      const art=await fetchNews(myCode());
+      const lv=pr.level||"A0",len=({A0:"60-90",A1:"80-110",A2:"100-150"}[lv])||"150-220";
+      const o=await ai("Poniżej prawdziwy artykuł z Wikinews w języku "+lg.n+". Przygotuj lekcję czytania dla Polaka uczącego się od zera (poziom "+lv+"). 1) adapted: te same fakty przepisane prostszymi słowami i krótkimi zdaniami w języku "+lg.n+" ("+len+" słów). 2) glossary: 5-8 ważnych słów (w, pl, pron = wymowa polskimi literami). 3) summary_pl: 2-3 zdania streszczenia po polsku. 4) exercises: 8 ćwiczeń rozumienia: 4x choice (pytania o fakty z tekstu; prompt po polsku), 2x tiles (zdania z adapted; prompt po polsku), 1x listen (zdanie z adapted), 1x speak (zdanie z adapted). Każde z krótkim explanation po polsku. Zwróć JSON: {\"title\":\"\",\"adapted\":\"\",\"glossary\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"summary_pl\":\"\",\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"listen\",\"answer\":\"\"},{\"type\":\"speak\",\"answer\":\"\"}]}\n\nTytuł: "+art.title+"\nTekst:\n"+art.text);
+      const ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
+      if(ex.length<4||!o.adapted)throw new Error("AI nie przygotowało lekcji z artykułu. Spróbuj ponownie.");
+      data={teach:[{title:"📰 "+String(o.title||art.title),body:String(o.adapted),tap:true,link:{url:art.url,label:"Oryginał: Wikinews (licencja CC BY)"},examples:[],words:[]},{title:"Słowa i streszczenie",body:String(o.summary_pl||""),examples:[],words:(o.glossary||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,8)}],exercises:ex,createdAt:Date.now()};
+      await setDoc(ref,data);
+    }
+    S.les={phase:"teach",ci:0,side:"news",title:data.teach[0].title,teach:data.teach,learn:data.teach.flatMap(c=>c.words.map(w=>w.w)),words:[],base:data.exercises,first:false};render(true);
+  }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
+}
+
+const ytKey=()=>localStorage.getItem("ytkey")||S.config.ytKey||"";
+async function ytSearch(q,extra){
+  const k=ytKey();if(!k)return null;
+  const r=await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults=3&q="+encodeURIComponent(q)+(extra||"")+"&key="+encodeURIComponent(k));
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"Błąd YouTube API");
+  return(j.items||[]).filter(i=>i.id&&i.id.videoId).map(i=>({id:i.id.videoId,title:i.snippet.title,channel:i.snippet.channelTitle}));
+}
+async function startLessonVideo(){
+  const L=S.les;stopPlay();await loadYT();
+  if(S.page!=="lesson"||S.les!==L||L.phase!=="video")return;
+  player=new YT.Player("lyt",{videoId:L.video.id,playerVars:{playsinline:1,rel:0,cc_load_policy:1,cc_lang_pref:"pl",hl:"pl"}});
+}
+function videoView(){
+  const L=S.les,v=L.video||{};
+  return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*L.teach.length/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><h2>🎬 Film do tej lekcji</h2>'+(v.id?'<div class="player"><div id="lyt"></div></div><div class="mut" style="margin-bottom:10px">'+esc(v.title||"")+' · '+esc(v.channel||"")+'</div>':'<div class="card"><div class="mut">'+(ytKey()?'Nie znalazłem pasującego filmu z napisami.':'Dodaj klucz YouTube Data API w Ustawieniach nauczyciela, a Puszek sam osadzi tu film.')+'</div>'+(v.query?'<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(v.query)+'">🔎 Szukaj na YouTube: '+esc(v.query)+'</a>':'')+'</div>')+((v.watch&&v.watch.length)?'<div class="card"><b>Na co zwrócić uwagę:</b>'+v.watch.map(w=>'<div class="mut">• '+esc(w)+'</div>').join("")+'</div>':'')+(v.id?'<div class="mut">Napisy po polsku: w odtwarzaczu kliknij ⚙ → Napisy → Tłumacz automatycznie (działa, jeśli film ma napisy).</div>':'')+'</div><div class="lbot"><button class="btn full" data-act="videoDone">Przejdź do ćwiczeń</button></div>';
+}
+
+let callTimer=null;
+function clearCall(){clearInterval(callTimer);callTimer=null;try{speechSynthesis.cancel()}catch(e){}}
+async function startCall(){
+  const P=pathOf();if(!P)return;
+  const done=nodesOf(P).filter(n=>isDone(P,n.u,n.l));
+  if(done.length<2){toast("Rozmowy telefoniczne odblokują się po 2 ukończonych lekcjach 📞");return}
+  S.call={phase:"loading",msgs:[],turn:0,subs:false,typed:false};S.page="call";render(true);
+  try{
+    const lg=myLang(),pr=P.profile||{};
+    const o=await ai("Jesteś rozmówcą w krótkiej (około minutowej) rozmowie telefonicznej w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"caller\":\"imię rozmówcy\",\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
+    S.call={phase:"ring",msgs:[],turn:0,subs:false,typed:false,caller:String(o.caller||"Puszek"),scenario:String(o.scenario||""),first:String(o.first||""),first_pl:String(o.first_pl||"")};
+    render(true);
+    const ring=()=>{if(S.call&&S.call.phase==="ring"&&S.page==="call"){sfx("ring");setTimeout(ring,1800)}};ring();
+  }catch(e){S.page="path";S.err=e.message;S.call=null;render(true)}
+}
+function answerCall(){
+  const C=S.call;C.phase="talk";C.t0=Date.now();C.msgs.push({role:"ai",text:C.first,pl:C.first_pl});
+  speakText(C.first);
+  clearInterval(callTimer);callTimer=setInterval(()=>{const e=$("#ct");if(e)e.textContent=mmss(Math.floor((Date.now()-C.t0)/1000))},500);
+  render(true);
+}
+async function callTurn(inp){
+  const C=S.call,lg=myLang();C.phase="eval";render(true);
+  const elapsed=Math.round((Date.now()-C.t0)/1000);C.turn++;
+  const hist=C.msgs.map(m=>(m.role==="ai"?"Rozmówca: ":"Uczeń: ")+m.text).join("\n");
+  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+". Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej. Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
+  const parts=[{text:txt}];if(inp.audio)parts.push({inlineData:{mimeType:"audio/wav",data:inp.audio}});
+  try{
+    const o=await aiCall([{role:"user",parts}],true);
+    C.msgs.push({role:"me",text:String(o.heard||inp.text||"(nie rozpoznano)"),fix:String(o.fix||""),score:Math.max(0,Math.min(100,Number(o.score)||0)),fits:!!o.fits});
+    C.msgs.push({role:"ai",text:String(o.reply||""),pl:String(o.reply_pl||"")});
+    if(o.end||C.turn>=5||elapsed>=80){C.summary=o.summary||{};C.phase="end";clearInterval(callTimer);sfx("hang");speakText(String(o.reply||""));saveCall()}
+    else{C.phase="talk";C.typed=false;sfx("ok");speakText(String(o.reply||""))}
+  }catch(e){toast(e.message);C.turn--;C.phase="talk"}
+  render(true);
+}
+async function saveCall(){
+  const C=S.call,P=pathOf(),me2=C.msgs.filter(m=>m.role==="me");
+  const secs=Math.round((Date.now()-C.t0)/1000),avg=Math.round(me2.reduce((s,m)=>s+m.score,0)/Math.max(1,me2.length));
+  C.avg=avg;C.secs=secs;const xp=8+Math.round(avg/10);C.xp=xp;
+  try{
+    await updateDoc(doc(db,"paths",P.id),{xp:increment(xp)});
+    await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: Rozmowa telefoniczna ("+C.caller+")",lang:myCode(),difficulty:3,seconds:secs,hints:0,results:me2.map((m,i)=>({id:"c"+i,answer:m.fix||m.text,given:m.text,status:(m.fits&&m.score>=60)?"correct":"wrong",explanation:m.fix,category:"rozmowa"})),errors:me2.filter(m=>!(m.fits&&m.score>=60)).length,total:me2.length,score:avg,maxScore:100,stars:avg>=90?5:avg>=75?4:avg>=55?3:avg>=35?2:1,mega:false,tips:(C.summary&&C.summary.improve)||"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
+  }catch(e){}
+}
+function callView(){
+  const C=S.call;
+  if(C.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:90px">'+mascotHtml("talk",110)+'<h3>Puszek wybiera numer…</h3></div>';
+  if(C.phase==="ring")return'<div class="lw" style="text-align:center;padding-top:40px"><div class="mut">Przychodzące połączenie</div><div class="mascot ringing" style="margin:18px 0">'+rooster("happy",120)+'</div><h2>'+esc(C.caller)+'</h2><div class="mut">'+esc(C.scenario)+'</div></div><div class="lbot"><div class="row nw"><button class="btn danger" data-act="callEnd">Odrzuć</button><button class="btn" data-act="callAnswer" style="background:linear-gradient(135deg,#16a34a,#22c55e)">📞 Odbierz</button></div></div>';
+  if(C.phase==="end"){
+    const S2=C.summary||{};
+    return'<div class="lw" style="text-align:center">'+mascotHtml("happy",100)+'<h1>Koniec rozmowy</h1><div class="stats"><div class="stat"><b>'+(S2.understanding!=null?Math.round(S2.understanding):"—")+'%</b><span>rozumienie</span></div><div class="stat"><b>'+(C.avg!=null?C.avg:0)+'%</b><span>poprawność</span></div><div class="stat"><b>+'+(C.xp||0)+'</b><span>XP kursu</span></div></div>'+(S2.strengths?'<div class="fb correct" style="text-align:left"><b>Dobrze:</b> '+esc(S2.strengths)+'</div>':'')+(S2.improve?'<div class="fb typo" style="text-align:left"><b>Popracuj nad:</b> '+esc(S2.improve)+'</div>':'')+'<div class="chat" style="text-align:left;margin-top:14px">'+C.msgs.map(m=>m.role==="ai"?'<div class="msg model">'+esc(m.text)+'<div class="mut">'+esc(m.pl||"")+'</div></div>':'<div class="msg user">'+esc(m.text)+(m.fix?'<div class="mut" style="color:#fde68a">'+esc(m.fix)+'</div>':'')+'</div>').join("")+'</div></div><div class="lbot ok"><div class="row nw"><button class="btn sec" data-act="callAgain">📞 Jeszcze raz</button><button class="btn" data-act="callBack">Wróć do kursu</button></div></div>';
+  }
+  const last=[...C.msgs].reverse().find(m=>m.role==="ai"),prevMe=[...C.msgs].reverse().find(m=>m.role==="me");
+  const busy=C.phase==="eval";
+  return'<div class="lw"><div class="row c nw" style="margin-bottom:14px"><div style="flex:3"><b>📞 '+esc(C.caller)+'</b><div class="mut">'+esc(C.scenario)+'</div></div><div class="timer" style="flex:none">⏱ <span id="ct">'+mmss(Math.floor((Date.now()-C.t0)/1000))+'</span></div></div><div class="card glow" style="text-align:center">'+mascotHtml(busy?"normal":"talk",90)+(C.subs&&last?'<div style="font-size:19px;line-height:1.6;margin-top:10px">'+wordsHtml(last.text)+'</div><div class="mut">'+esc(last.pl||"")+'</div>':'<div class="mut" style="margin-top:10px">🎧 Słuchaj uważnie i odpowiedz. Napisy możesz włączyć, jeśli się zgubisz.</div>')+'<div class="row nw" style="margin-top:12px"><button class="btn sec sm" data-act="callReplay">🔊 Powtórz</button><button class="btn sec sm" data-act="callSubs">'+(C.subs?"🙈 Ukryj napisy":"📝 Napisy")+'</button></div></div>'+(prevMe?'<div class="mut" style="text-align:center">Twoja ostatnia odpowiedź: „'+esc(prevMe.text)+'” · '+prevMe.score+'%'+(prevMe.fix?'<br><span style="color:#fde68a">'+esc(prevMe.fix)+'</span>':'')+'</div>':'')+'</div><div class="lbot">'+(busy?'<button class="btn full" disabled>Rozmówca odpowiada…</button>':(C.typed?'<div class="row nw"><textarea id="ctext" style="min-height:48px;height:48px;flex:4;margin:0" autocapitalize="off" placeholder="Wpisz odpowiedź..."></textarea><button class="btn" data-act="callSend" style="flex:none">Wyślij</button></div>':micBtn("call",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="callType">✍️ Wpisz zamiast mówić</button></div>'))+'<button class="btn danger full" data-act="callEnd" style="margin-top:10px">📵 Rozłącz</button></div>';
+}
+
+const autoCfg=()=>S.auto||{};
+const lvlDiff=l=>({A0:1,A1:2,A2:3,B1:4,B2:5}[l]||2);
+async function lrclibFind(artist,title){
+  const r=await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(artist+" "+title));if(!r.ok)return null;
+  const j=await r.json(),nt=norm(title);
+  const it=(Array.isArray(j)?j:[]).find(x=>x.plainLyrics&&!x.instrumental&&(norm(x.trackName).includes(nt)||nt.includes(norm(x.trackName))));
+  if(!it)return null;
+  const lines=cleanLyrics(it.plainLyrics).split("\n").map(l=>l.trimEnd());
+  return lines.filter(l=>l.trim()).length>=12?{lines,artist:it.artistName||artist,title:it.trackName||title}:null;
+}
+async function findSong(code,lg,lvl,used,existing,A){
+  const o=await ai("Podaj 4 prawdziwe, znane piosenki w języku "+lg.n+" odpowiednie do nauki na poziomie "+lvl+": wyraźna wymowa, powtarzający się tekst, "+(A.clean!==false?"bez wulgaryzmów i treści dla dorosłych":"dowolne")+". "+(A.prefs?"Preferencje nauczyciela: "+A.prefs+". ":"")+"Nie podawaj tych tytułów: "+JSON.stringify(used.slice(-40))+". Zwróć JSON: {\"songs\":[{\"artist\":\"\",\"title\":\"\"}]}");
+  for(const c of (o.songs||[])){
+    if(!c.artist||!c.title)continue;const nt=norm(c.title);
+    if(used.some(u=>u.includes(nt))||existing.some(t=>t.includes(nt)))continue;
+    const lr=await lrclibFind(c.artist,c.title);if(!lr)continue;
+    if(A.clean!==false){const ok=await ai("Czy ten tekst piosenki jest odpowiedni dla dzieci i młodzieży (bez wulgaryzmów, przemocy i treści dla dorosłych)? Tekst: "+lr.lines.slice(0,28).join(" / ")+"\nZwróć JSON: {\"ok\":true,\"reason\":\"\"}");if(!ok.ok)continue}
+    const vids=await ytSearch(lr.artist+" "+lr.title+" official video","&videoCategoryId=10");if(!vids||!vids.length)continue;
+    return{...lr,ytId:vids[0].id};
+  }
+  return null;
+}
+async function autoSongs(force){
+  const A=autoCfg();if(!force&&!A.enabled)return;
+  if(S.tmp.autoBusy)return;
+  const perDay=Math.min(3,Math.max(1,Number(A.perDay)||1)),made=A.date===today()?(A.made||0):0;
+  if(made>=perDay){if(force)toast("Dzisiejszy limit piosenek AI jest już wykorzystany ("+made+"/"+perDay+").");return}
+  if(!ytKey()||!(localStorage.getItem("gkey")||S.config.key)){if(force)toast("Potrzebne są klucze: Gemini i YouTube Data API (Ustawienia).");return}
+  if(!force&&A.runningAt&&Date.now()-A.runningAt<3*60000)return;
+  const langs=[...new Set(S.students.map(s=>s.lang||"en"))];if(!langs.length){if(force)toast("Najpierw dodaj uczniów.");return}
+  S.tmp.autoBusy=true;S.tmp.autoMsg="AI szuka piosenek…";render(true);
+  let m=made;const used=[...(A.used||[])],existing=tasks().filter(t=>t.type==="song").map(t=>norm(t.title));let msg="";
+  try{
+    await setDoc(doc(db,"settings","auto"),{runningAt:Date.now()},{merge:true});
+    for(let slot=made;slot<perDay;slot++){
+      const code=langs[slot%langs.length],lg=LANGS[code],sts=S.students.filter(s=>(s.lang||"en")===code);
+      const cnt={};sts.forEach(s=>{const l=lvlOf(s);cnt[l]=(cnt[l]||0)+1});const lvl=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||"A1";
+      const song=await findSong(code,lg,lvl,used,existing,A);
+      if(!song){msg+="Nie udało się znaleźć piosenki ("+lg.n+"). ";continue}
+      const diff=lvlDiff(lvl),gaps=await makeGaps(song.lines,12,diff,lvl,lg);
+      await addDoc(collection(db,"songs"),{lang:code,title:song.artist+" - "+song.title,ytId:song.ytId,lines:song.lines,gaps,mode:"gaps",difficulty:diff,date:today(),assignedTo:[],createdAt:Date.now(),draft:A.publish!==true,auto:true});
+      used.push(norm(song.title));m++;msg+="Dodano: "+song.artist+" - "+song.title+". ";
+    }
+  }catch(e){msg+="Błąd: "+e.message}
+  try{await setDoc(doc(db,"settings","auto"),{date:today(),made:m,used:used.slice(-80),runningAt:0,lastMsg:msg},{merge:true})}catch(e){}
+  S.tmp.autoBusy=false;S.tmp.autoMsg=msg;render(true);
+}
+function autoCard(){
+  const A=autoCfg(),made=A.date===today()?(A.made||0):0,on=!!A.enabled;
+  return '<div class="card"><h3>🤖 Piosenki dobierane przez AI</h3><div class="mut" style="margin-bottom:10px">Gdy włączysz, AI sam znajdzie do '+(A.perDay||1)+' piosenek dziennie (po jednej w języku Twoich uczniów), pobierze tekst z bazy LRCLIB, znajdzie film na YouTube i przygotuje luki. Uruchamia się, gdy wejdziesz jako nauczyciel (albo po kliknięciu „Szukaj teraz”). Wymaga kluczy Gemini i YouTube Data API.</div><div class="chips"><button class="chip '+(on?"on":"")+'" data-act="autoToggle" data-id="enabled">'+(on?"✅ Włączone":"Wyłączone")+'</button><button class="chip '+(A.publish===true?"on":"")+'" data-act="autoToggle" data-id="publish">'+(A.publish===true?"Publikuj od razu":"Wymagaj mojej akceptacji")+'</button><button class="chip '+(A.clean!==false?"on":"")+'" data-act="autoToggle" data-id="clean">'+(A.clean!==false?"Tylko bezpieczne teksty":"Bez filtra tekstów")+'</button></div><div class="row"><div><label>Piosenek dziennie (max 3)</label><select id="au_n">'+[1,2,3].map(n=>'<option'+((A.perDay||1)===n?" selected":"")+'>'+n+'</option>').join("")+'</select></div><div><label>Preferencje (opcjonalnie)</label><input id="au_p" value="'+esc(A.prefs||"")+'" placeholder="np. pop, spokojne, lata 2000"></div></div><div class="row"><button class="btn sm" data-act="autoSave">Zapisz</button><button class="btn sec sm" data-act="autoRun" '+(S.tmp.autoBusy?"disabled":"")+'>'+(S.tmp.autoBusy?"Szukam…":"🔎 Szukaj teraz")+'</button></div><div class="mut" style="margin-top:10px">Dziś dodano: <b>'+made+'/'+(A.perDay||1)+'</b> · klucz YouTube: <b>'+(ytKey()?"ustawiony ✓":"brak")+'</b>'+((S.tmp.autoMsg||A.lastMsg)?'<br>'+esc(S.tmp.autoMsg||A.lastMsg):'')+'</div></div>';
 }
 
 const inp=(f,label,ph,type)=>'<label>'+label+'</label><input data-cr="'+f+'" '+(type?'type="'+type+'" ':'')+'value="'+esc(S.cr[f])+'" placeholder="'+esc(ph||"")+'">';
@@ -904,7 +1117,7 @@ function crView(){
 }
 function tTasks(){
   const all=tasks().sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
-  return crView()+'<div class="card"><h2>Wszystkie zadania ('+all.length+')</h2>'+(all.length?all.map(t=>{const k=KIND[t.type]||KIND.song,as=(t.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy";const n=t.type==="song"?t.gaps.length:(t.items||[]).length;return'<div class="task"><div class="ti">'+k[0]+'</div><div class="tb"><b>'+esc(t.title)+'</b><div class="mut">'+k[1]+' '+langOf(t).flag+' · '+t.date+' · '+n+' poz. · '+esc(as)+'</div></div><div style="display:flex;gap:6px;flex:none"><button class="btn sm" data-act="editTask" data-id="'+t.id+'" data-type="'+t.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="dup" data-id="'+t.id+'" data-type="'+t.type+'">Na dziś</button><button class="btn danger sm" data-act="delTask" data-id="'+t.id+'" data-type="'+t.type+'">✕</button></div></div>'}).join(""):'<div class="mut">Brak zadań.</div>')+'</div>';
+  return crView()+'<div class="card"><h2>Wszystkie zadania ('+all.length+')</h2>'+(all.length?all.map(t=>{const k=KIND[t.type]||KIND.song,as=(t.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy";const n=t.type==="song"?t.gaps.length:(t.items||[]).length;return'<div class="task"><div class="ti">'+k[0]+'</div><div class="tb"><b>'+esc(t.title)+'</b>'+(t.draft?'<span class="badge gold">szkic AI</span>':'')+'<div class="mut">'+k[1]+' '+langOf(t).flag+' · '+t.date+' · '+n+' poz. · '+esc(as)+'</div></div><div style="display:flex;gap:6px;flex:none">'+(t.draft?'<button class="btn sm" data-act="approve" data-id="'+t.id+'" data-type="'+t.type+'">✔ Zatwierdź</button>':'')+'<button class="btn sm" data-act="editTask" data-id="'+t.id+'" data-type="'+t.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="dup" data-id="'+t.id+'" data-type="'+t.type+'">Na dziś</button><button class="btn danger sm" data-act="delTask" data-id="'+t.id+'" data-type="'+t.type+'">✕</button></div></div>'}).join(""):'<div class="mut">Brak zadań.</div>')+'</div>';
 }
 function tPanel(){
   const unrev=S.attempts.filter(a=>!a.reviewed&&a.studentId).length;
@@ -940,7 +1153,7 @@ function tStuDetail(st){
 }
 function tSettings(){
   const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"";
-  return '<h2>Ustawienia</h2><div class="card"><h3>Klucz Gemini na tym urządzeniu</h3><div class="mut" style="margin-bottom:10px">Zapisany tylko w tej przeglądarce i używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny gemini-3.5-flash-lite)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><div class="row"><button class="btn" data-act="saveDev">Zapisz na urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h3>Klucz wspólny (w bazie)</h3><div class="mut" style="margin-bottom:10px">Używany na urządzeniach bez własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'"><label>Model</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>';
+  return '<h2>Ustawienia</h2><div class="card"><h3>Klucz Gemini na tym urządzeniu</h3><div class="mut" style="margin-bottom:10px">Zapisany tylko w tej przeglądarce i używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny gemini-3.5-flash-lite)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><label>Klucz YouTube Data API (opcjonalny — filmy w kursie i piosenki od AI)</label><input id="d_yt" type="password" value="'+esc(localStorage.getItem("ytkey")||"")+'" placeholder="AIza..."><div class="row"><button class="btn" data-act="saveDev">Zapisz na urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h3>Klucz wspólny (w bazie)</h3><div class="mut" style="margin-bottom:10px">Używany na urządzeniach bez własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'"><label>Model</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><label>Klucz YouTube Data API</label><input id="s_yt" type="password" value="'+esc(S.config.ytKey||"")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>'+autoCard()+'<div class="card"><h3>Jak zdobyć klucz YouTube Data API</h3><div class="mut">1) console.cloud.google.com → nowy projekt. 2) „APIs &amp; Services” → „Library” → „YouTube Data API v3” → Włącz. 3) „Credentials” → „Create credentials” → „API key”. 4) W ograniczeniach klucza wybierz tylko „YouTube Data API v3” i dodaj swój adres github.io jako dozwolonego referera. Domyślnie masz 100 wyszukiwań dziennie za darmo.</div></div>';
 }
 function tView(){
   switch(S.tpage){case"cal":return tCal();case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
@@ -968,7 +1181,7 @@ function tCal(){
   return'<h2>📅 Plan lekcji</h2><div class="card"><div class="row c nw" style="margin-bottom:10px"><button class="btn sec sm" data-act="calNav" data-id="-1" style="flex:none">‹</button><b style="flex:3;text-align:center">'+label+'</b><button class="btn sec sm" data-act="calNav" data-id="1" style="flex:none">›</button></div><div class="row nw" style="margin-bottom:12px"><button class="btn sec sm" data-act="calToday">Dziś</button><button class="btn sm '+(C.mode==="week"?"":"sec")+'" data-act="calMode" data-id="week">Tydzień</button><button class="btn sm '+(C.mode==="month"?"":"sec")+'" data-act="calMode" data-id="month">Miesiąc</button></div><div class="cal '+(C.mode==="month"?"m":"")+'">'+grid+'</div><label>Filtr widoku</label><select data-calf="1"><option value="">Wszyscy uczniowie</option>'+S.students.map(s=>'<option value="'+s.id+'"'+(C.f===s.id?" selected":"")+'>'+s.emoji+' '+esc(s.name)+' '+langOf(s).flag+'</option>').join("")+'</select></div>'
   +'<div class="card"><div class="row c nw"><h3 style="margin:0;flex:3">'+fmtD(sel)+(sel===t0?" · dziś":(sel<t0?" · minione":""))+'</h3><button class="btn sm" data-act="calAdd" style="flex:none">＋ Dodaj</button></div>'
   +(ts.length?ts.map(x=>{const k=KIND[x.type]||KIND.song,as=(x.assignedTo||[]).map(i=>stu(i)?stu(i).name:"?").join(", ")||"wszyscy z tym językiem",n=x.type==="song"?x.gaps.length:(x.items||[]).length;
-    return'<div class="q" style="margin-top:12px"><div class="row c nw"><div style="flex:none;font-size:24px">'+k[0]+'</div><div style="flex:3"><b>'+esc(x.title)+'</b><div class="mut">'+k[1]+' '+langOf(x).flag+' · '+stars(x.difficulty||3)+' · '+n+' poz. · '+esc(as)+'</div></div></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="editTask" data-id="'+x.id+'" data-type="'+x.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="copyOpen" data-id="'+x.id+'">Kopiuj na dni…</button><button class="btn danger sm" data-act="delTask" data-id="'+x.id+'" data-type="'+x.type+'">✕</button></div><div class="row nw" style="margin-top:8px"><input type="date" id="mv_'+x.id+'" value="'+x.date+'" style="margin:0"><button class="btn sec sm" data-act="moveTask" data-id="'+x.id+'" data-type="'+x.type+'" style="flex:none">Przenieś</button></div>'
+    return'<div class="q" style="margin-top:12px"><div class="row c nw"><div style="flex:none;font-size:24px">'+k[0]+'</div><div style="flex:3"><b>'+esc(x.title)+'</b>'+(x.draft?'<span class="badge gold">szkic AI</span>':'')+'<div class="mut">'+k[1]+' '+langOf(x).flag+' · '+stars(x.difficulty||3)+' · '+n+' poz. · '+esc(as)+'</div></div></div><div class="row" style="margin-top:10px">'+(x.draft?'<button class="btn sm" data-act="approve" data-id="'+x.id+'" data-type="'+x.type+'">✔ Zatwierdź</button>':'')+'<button class="btn sm" data-act="editTask" data-id="'+x.id+'" data-type="'+x.type+'">✏️ Edytuj</button><button class="btn sec sm" data-act="copyOpen" data-id="'+x.id+'">Kopiuj na dni…</button><button class="btn danger sm" data-act="delTask" data-id="'+x.id+'" data-type="'+x.type+'">✕</button></div><div class="row nw" style="margin-top:8px"><input type="date" id="mv_'+x.id+'" value="'+x.date+'" style="margin:0"><button class="btn sec sm" data-act="moveTask" data-id="'+x.id+'" data-type="'+x.type+'" style="flex:none">Przenieś</button></div>'
     +(C.copyFor===x.id?'<div style="margin-top:10px"><label>Wybierz dni (dwa tygodnie)</label><div class="chips" style="margin-top:6px">'+copyDays.map(d=>'<button class="chip '+(C.copyDates.includes(d)?"on":"")+'" data-act="copyDay" data-id="'+d+'">'+DN[(dObj(d).getDay()+6)%7]+' '+Number(d.slice(8))+'</button>').join("")+'</div><button class="btn sm" data-act="copyApply" data-id="'+x.id+'" data-type="'+x.type+'">Skopiuj na wybrane dni ('+C.copyDates.length+')</button></div>':'')+'</div>'}).join(""):'<div class="mut" style="margin-top:8px">Brak zadań tego dnia. Dodaj zadanie — pojawi się uczniom automatycznie w tym dniu.</div>')+'</div>';
 }
 async function createTask(){
@@ -1009,7 +1222,7 @@ async function createTask(){
 
 function render(force){
   if(!force){
-    if((S.page==="play"||S.page==="lesson")&&S.role==="student")return;
+    if((S.page==="play"||S.page==="lesson"||S.page==="call")&&S.role==="student")return;
     const a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("#app").contains(a))return;
   }
@@ -1017,9 +1230,11 @@ function render(force){
   const app=$("#app");
   if(!S.role){app.innerHTML=vHome();return}
   if(S.role==="student"&&!me()){app.innerHTML=vPicker();return}
-  if(S.role==="student"&&S.page==="lesson"&&S.les){app.innerHTML=lessonView();if(S.les.phase==="run"&&!S.les.checked&&/type|listen/.test(S.les.queue[S.les.i].type))setTimeout(()=>{const i=$("#lin");if(i&&S.les.queue[S.les.i].type==="type")i.focus()},60);return}
+  if(S.role==="student"&&S.page==="lesson"&&S.les){app.innerHTML=lessonView();if(S.les.phase==="run"&&!S.les.checked&&/type|listen/.test(S.les.queue[S.les.i].type))setTimeout(()=>{const i=$("#lin");if(i&&S.les.queue[S.les.i].type==="type")i.focus()},60);if(S.les.phase==="video"&&S.les.video&&S.les.video.id)startLessonVideo();return}
+  if(S.role==="student"&&S.page==="call"&&S.call){app.innerHTML=callView();return}
   if(S.role==="student"&&S.page==="play"&&S.play){app.innerHTML=top()+pView();startPlay();return}
   app.innerHTML=top()+(S.role==="teacher"?tView():sView())+navBar();
+  if(S.role==="teacher"&&S.auto&&S.auto.enabled&&!S.tmp.autoTried&&S.students.length){S.tmp.autoTried=true;setTimeout(()=>autoSongs(false),1500)}
   if(S.page==="tutor"&&S.role==="student")window.scrollTo(0,document.body.scrollHeight);
 }
 const SUBS=["dict","review","grammar","translate","pron","tutor","vocab"];
@@ -1046,8 +1261,8 @@ async function buildPath(){
   const O=S.onb||initOnb(),prof=O.profile||{level:"A0",goal:"",notes:"",pace:"normal"};
   S.tmp.pathBusy=true;S.err="";render(true);
   try{
-    const units=await genUnits(prof,[],2);
-    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,prog:{},xp:0,recent:[],learned:[],createdAt:Date.now()});
+    const start=START[prof.level]||0,units=syllabusUnits(myCode(),start,2);
+    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,sylNext:start+2,prog:{},xp:0,recent:[],learned:[],mistakes:[],createdAt:Date.now()});
     S.onb=null;toast("Kurs gotowy! 🐓");
   }catch(er){S.err=er.message}
   S.tmp.pathBusy=false;render(true);
@@ -1108,6 +1323,21 @@ document.addEventListener("click",async e=>{
       case"assign":{const a=S.cr.assigned,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render(true);break}
       case"assignAll":S.cr.assigned=[];render(true);break;
       case"createTask":await createTask();break;
+      case"mistakes":openMistakes();break;
+      case"newsStart":await openNews();break;
+      case"callStart":await startCall();break;
+      case"callAnswer":answerCall();break;
+      case"callEnd":case"callBack":clearCall();S.call=null;S.mic=null;S.page="path";render(true);break;
+      case"callAgain":clearCall();await startCall();break;
+      case"callReplay":{const l=[...S.call.msgs].reverse().find(x=>x.role==="ai");if(l)speakText(l.text);break}
+      case"callSubs":S.call.subs=!S.call.subs;render(true);break;
+      case"callType":S.call.typed=true;render(true);break;
+      case"callSend":{const tx=($("#ctext").value||"").trim();if(!tx){toast("Wpisz odpowiedź");break}await callTurn({text:tx});break}
+      case"videoDone":stopPlay();startLesson();break;
+      case"autoToggle":{const A=autoCfg();let v;if(id==="enabled")v=!A.enabled;else if(id==="publish")v=A.publish!==true;else v=A.clean===false;await setDoc(doc(db,"settings","auto"),{[id]:v},{merge:true});if(id==="enabled"&&v)S.tmp.autoTried=false;break}
+      case"autoSave":await setDoc(doc(db,"settings","auto"),{perDay:Number($("#au_n").value)||1,prefs:$("#au_p").value.trim()},{merge:true});toast("Zapisano ✓");break;
+      case"autoRun":await autoSongs(true);break;
+      case"approve":await updateDoc(doc(db,el.dataset.type==="song"?"songs":"sets",id),{draft:false});toast("Zatwierdzono — uczniowie zobaczą zadanie ✓");break;
       case"vtab":S.tmp.vtab=id;render(true);break;
       case"vKnow":await updateDoc(doc(db,"vocab",id),{mastered:true,box:5});toast("Słówko oznaczone jako opanowane ✓");break;
       case"vBack":await updateDoc(doc(db,"vocab",id),{mastered:false,box:1,due:Date.now()});break;
@@ -1121,13 +1351,13 @@ document.addEventListener("click",async e=>{
       case"cchat":S.page="cchat";render(true);break;
       case"ccsend":await sendCChat($("#ccin").value);break;
       case"ccsugg":await sendCChat(id);break;
-      case"teachNext":{const L=S.les;if(L.ci>=L.teach.length-1)startLesson();else{L.ci++;render(true);window.scrollTo(0,0)}break}
+      case"teachNext":{const L=S.les;if(L.ci>=L.teach.length-1){if(L.video&&(L.video.id||L.video.query)){L.phase="video";render(true);window.scrollTo(0,0)}else startLesson()}else{L.ci++;render(true);window.scrollTo(0,0)}break}
       case"teachPrev":S.les.ci=Math.max(0,S.les.ci-1);render(true);window.scrollTo(0,0);break;
       case"lesTeach":sheet(S.les.teach.map(teachHtml).join(""));break;
       case"lesVocab":{let n=0;for(const w of (S.les.teach||[]).flatMap(c=>c.words)){if(await addVocab({word:w.w,pl:w.pl},"kurs: "+S.les.title))n++}toast(n?"Dodano "+n+" słówek do fiszek ✓":"Te słówka już są w fiszkach");break}
       case"openLesson":await openLesson(Number(el.dataset.u),Number(el.dataset.l));break;
       case"lesStart":startLesson();break;
-      case"lesClose":if(confirm("Wyjść z lekcji? Postęp tej lekcji przepadnie.")){S.page="path";S.les=null;render(true)}break;
+      case"lesClose":if(confirm("Wyjść z lekcji? Postęp tej lekcji przepadnie.")){stopPlay();S.page="path";S.les=null;render(true)}break;
       case"lesPick":S.les.st.pick=Number(id);render(true);break;
       case"lesTile":S.les.st.built.push(Number(id));render(true);break;
       case"lesUntile":S.les.st.built.splice(Number(id),1);render(true);break;
@@ -1136,11 +1366,11 @@ document.addEventListener("click",async e=>{
       case"lesL":{const L=S.les;L.st.selL=Number(id);render(true);break}
       case"lesR":{const L=S.les,st=L.st,j=Number(id),ex=L.queue[L.i];if(st.selL<0){toast("Najpierw wybierz słowo z lewej");break}
         if(st.selL===j){st.matched.push(j);st.selL=-1;sfx("ok");if(st.matched.length===ex.pairs.length){L.checked=true;L.res={ok:true,given:""};L.doneCount++;L.log.push({id:ex.id,answer:"dopasowanie",given:"",status:"correct"})}}
-        else{L.hearts--;L.mistakes++;st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
+        else{L.hearts--;L.mistakes++;noteWrong(ex);st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
         render(true);break}
       case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";sfx("fail");render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
-      case"lesDone":S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
+      case"lesDone":stopPlay();S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
       case"speak":{if(el.dataset.t!=null&&S.pron)speakText(S.pron.lines[Number(el.dataset.t)],{slow:id==="1"});else speakEx(id==="1");break}
       case"sayw":speakText(el.dataset.w,{slow:!!el.dataset.slow});break;
       case"wordp":await wordSheet(el.dataset.w);break;
@@ -1178,9 +1408,9 @@ document.addEventListener("click",async e=>{
       case"saveAtt":{const a=S.attempts.find(x=>x.id===id),ad=$("#adj_"+id),adj=ad?Number(ad.value)||0:0,upd={teacherComment:$("#c_"+id).value,reviewed:true};if(ad){upd.adj=adj;Object.assign(upd,recalc(a,a.overrides||{},adj))}await updateDoc(doc(db,"attempts",id),upd);toast("Zapisano ✓");break}
       case"toggle":{const a=S.attempts.find(x=>x.id===id);await updateDoc(doc(db,"attempts",id),{[el.dataset.f]:!a[el.dataset.f]});break}
       case"delAtt":if(confirm("Usunąć ten wynik?"))await deleteDoc(doc(db,"attempts",id));break;
-      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim();k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");toast("Zapisano na tym urządzeniu ✓");render(true);break}
-      case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("gmodel");render(true);break;
-      case"saveCfg":await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite"});toast("Zapisano w bazie ✓");break;
+      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim(),yk=$("#d_yt").value.trim();yk?localStorage.setItem("ytkey",yk):localStorage.removeItem("ytkey");k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");toast("Zapisano na tym urządzeniu ✓");render(true);break}
+      case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("gmodel");localStorage.removeItem("ytkey");render(true);break;
+      case"saveCfg":await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite",ytKey:$("#s_yt").value.trim()});toast("Zapisano w bazie ✓");break;
     }
   }catch(er){S.err=er.message;S.tmp.genBusy=false;S.tmp.dictBusy=false;S.chatBusy=false;render(true)}
 });

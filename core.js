@@ -38,12 +38,13 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
 sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");
 onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
+onSnapshot(doc(db,"settings","auto"),s=>{S.auto=s.data()||null;render()},fail);
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3200)};
 const sheet=h=>{const s=$("#sheet");s.innerHTML='<div class="bk" data-act="closeSheet"></div><div class="pan">'+h+'<button class="btn sec full" data-act="closeSheet" style="margin-top:10px">Zamknij</button></div>';s.classList.add("on")};
@@ -52,7 +53,7 @@ const closeSheet=()=>$("#sheet").classList.remove("on");
 const me=()=>S.students.find(s=>s.id===S.sid);
 const stu=id=>S.students.find(s=>s.id===id);
 const tasks=()=>[...S.songs.map(s=>({...s,type:"song"})),...S.sets.map(s=>({...s,type:s.kind}))];
-const forMe=t=>(t.lang||"en")===myCode()&&(!t.assignedTo||!t.assignedTo.length||t.assignedTo.includes(S.sid));
+const forMe=t=>!t.draft&&(t.lang||"en")===myCode()&&(!t.assignedTo||!t.assignedTo.length||t.assignedTo.includes(S.sid));
 const best=(t,sid)=>S.attempts.filter(a=>a.studentId===(sid||S.sid)&&a.taskId===t.id).reduce((m,a)=>(!m||a.score>m.score)?a:m,null);
 const est=(a,r)=>(a.overrides&&a.overrides[r.id])||r.status;
 const errN=a=>(a.results||[]).filter(r=>est(a,r)!=="correct").length;

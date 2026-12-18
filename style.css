@@ -119,3 +119,6 @@ body.course::before{background:radial-gradient(700px 420px at 8% -5%,rgba(245,15
 .bar .sep{width:2px;background:linear-gradient(180deg,transparent,#f59e0b,transparent);margin:4px 3px;border-radius:2px;flex:none}
 .bar button.course{color:#fbbf24}.bar button.course.on{background:linear-gradient(135deg,rgba(245,158,11,.5),rgba(52,211,153,.35));color:#fff}
 body.course .unit{background:linear-gradient(135deg,#d97706,#059669)}
+
+.ringing{animation:ringshake .5s infinite}
+@keyframes ringshake{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}

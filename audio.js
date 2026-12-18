@@ -32,6 +32,8 @@ function sfx(n,k){
     case"fail":[392,330,262].forEach((f,i)=>tone(f,i*.18,.3,"sine",.12));break;
     case"rec":tone(880,0,.08,"sine",.1);tone(1175,.09,.1,"sine",.1);break;
     case"recstop":tone(1175,0,.08,"sine",.1);tone(880,.09,.1,"sine",.1);break;
+    case"ring":[0,.4].forEach(o=>{tone(900,o,.12,"square",.05);tone(700,o+.14,.12,"square",.05)});break;
+    case"hang":tone(320,0,.28,"sawtooth",.06,180);break;
     case"crow":tone(420,0,.16,"sawtooth",.05,760);tone(760,.17,.2,"sawtooth",.05,520);tone(520,.4,.4,"sawtooth",.05,330);break;
   }}catch(e){}
 }
@@ -126,6 +128,7 @@ async function micFinish(){
   clearTimeout(REC.timer);const m=S.mic;if(!m)return;m.phase="eval";sfx("recstop");render(true);
   try{
     const rec=recStop();
+    if(m.kind==="call"){S.mic=null;if(rec.secs<0.4){toast("Nagranie jest za krótkie — mów dłużej.");S.call.phase="talk";render(true);return}await callTurn({audio:rec.b64});return}
     if(rec.secs<0.4)throw new Error("Nagranie jest za krótkie — dotknij 🎤 i mów dłużej.");
     const expected=m.kind==="pron"?S.pron.lines[m.idx]:S.les.queue[S.les.i].answer;
     const r=await evalSpeech(expected,rec.b64,myLang());
