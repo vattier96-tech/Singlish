@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Singlish">
 <meta name="theme-color" content="#090a17">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
-<title>Singlish v10</title>
+<title>Singlish v11</title>
 <style>
 :root{--bg:#090a17;--c1:rgba(255,255,255,.055);--ln:rgba(255,255,255,.09);--tx:#f1f2ff;--mut:#9ba1c7;--a:#8b5cf6;--b:#22d3ee;--p:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -461,7 +461,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v10</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v11</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -470,7 +470,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v10</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v11</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -881,13 +881,15 @@ async function genLesson(P,u,l){
   const learned=(P.learned||[]).slice(-45).join(", ");
   const pace=pr.pace==="fast"?"szybkie — uczeń radzi sobie świetnie, podnieś trudność":pr.pace==="slow"?"wolne — uczeń ma trudności, tłumacz prościej i więcej powtarzaj":"normalne";
   const early=(un.syl!=null&&un.syl<2)?"To najwcześniejsza część kursu: zakładaj, że uczeń nie zna NIC — wyjaśnij też podstawowe pojęcia (alfabet, wymowa, rodzajnik, osoba, czas) prostym językiem i na przykładach. ":"";
-  const o=await ai("Jesteś doświadczonym lektorem "+lg.g+" i piszesz lekcję do kursu OD ZERA dla Polaka, ułożonego jak dobry podręcznik: program zgodny z poziomami CEFR i typowym układem podręczników do nauki "+lg.g+" (jednostka tematyczna + zagadnienie gramatyczne, 12 etapów jednostki z dużym utrwalaniem materiału jak w Duolingo). Poziom ucznia: "+(pr.level||"A0")+". Cel: "+(pr.goal||"ogólny")+". Uwagi o uczniu: "+(pr.notes||"brak")+". Tempo: "+pace+". Jednostka: \""+un.title+"\""+(un.grammar?" (zagadnienie gramatyczne: "+un.grammar+")":"")+". Etap "+(l+1)+" z "+un.lessons.length+": \""+title+"\". "+(ROLE_TXT[role]||"")+" "+early+"Ostatnie wyniki w kursie: "+(recent||"to początek kursu")+". Słowa już poznane w kursie (wykorzystuj je i powtarzaj): "+(learned||"brak")+". WAŻNE: opieraj się wyłącznie na materiale tego kursu, nie na piosenkach ani zadaniach spoza kursu. "+(test||role.includes("drill")||role==="mix"||role==="sentences"||role==="translate"||role==="listening"||role==="speaking"?"Nie wprowadzaj nowych słów — utrwalaj poznane. ":"Wprowadź maksymalnie 5-6 NOWYCH słów, resztę buduj z już poznanych. ")+"BARDZO OBFICIE tłumacz i wyjaśniaj, tak jakby uczeń nie znał niczego: każde słowo, każdy przykład i każde zdanie ma tłumaczenie na polski i wymowę zapisaną polskimi literami (pron). Liczba kart teach: "+cfg.tc+(cfg.tc>=3?" — (1) 'Nowe słowa' lub 'Powtórka' ze słowami i wymową; (2) 'Jak to działa' — wyjaśnienie zasady, gramatyki albo wymowy po polsku, 8-12 zdań, prosto, z porównaniem do polskiego i typowymi błędami Polaków, plus 3 przykłady; (3) 'W praktyce' — 4 przykładowe zdania lub mini-dialog z tłumaczeniem.":" — jedna karta 'Przypomnienie' z krótkim, ale konkretnym wyjaśnieniem po polsku (4-6 zdań), słowami i 3 przykładami.")+" Każdy przykład: t = zdanie w języku "+lg.n+", pl = tłumaczenie, pron = wymowa polskimi literami. Ćwiczenia: "+cfg.ex+", ułożone od łatwych do trudniejszych. Polecenia (prompt) po polsku, odpowiedzi (answer) w języku "+lg.n+"; w ćwiczeniach tiles dodaj 2-3 mylące słowa, w match 4 pary (a = słowo w "+lg.n+", b = polskie), w listen i speak answer = krótkie zdanie. Każde ćwiczenie ma: explanation = 2-3 zdania po polsku (dlaczego ta odpowiedź, jaka zasada, typowy błąd) oraz tr = pełne tłumaczenie poprawnej odpowiedzi na polski. Dodatkowo pole video: query_pl = fraza do wyszukiwarki YouTube PO POLSKU (np. 'hiszpański dla początkujących — powitania'), która znajdzie krótki film po polsku uczący tego zagadnienia języka "+lg.n+", query_en = ta sama fraza po angielsku (awaryjnie, gdy nie będzie polskiego filmu), watch = 2-3 punkty po polsku, na co zwrócić uwagę podczas oglądania. Zwróć JSON: {\"teach\":[{\"title\":\"\",\"body\":\"\",\"examples\":[{\"t\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}]}],\"video\":{\"query_pl\":\"\",\"query_en\":\"\",\"watch\":[\"\"]},\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"}]}");
-  const ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
+  const o=await ai("Jesteś doświadczonym lektorem "+lg.g+" i piszesz lekcję do kursu OD ZERA dla Polaka, ułożonego jak dobry podręcznik: program zgodny z poziomami CEFR i typowym układem podręczników do nauki "+lg.g+" (jednostka tematyczna + zagadnienie gramatyczne, 12 etapów jednostki z dużym utrwalaniem materiału jak w Duolingo). Poziom ucznia: "+(pr.level||"A0")+". Cel: "+(pr.goal||"ogólny")+". Uwagi o uczniu: "+(pr.notes||"brak")+". Tempo: "+pace+". Jednostka: \""+un.title+"\""+(un.grammar?" (zagadnienie gramatyczne: "+un.grammar+")":"")+". Etap "+(l+1)+" z "+un.lessons.length+": \""+title+"\". "+(ROLE_TXT[role]||"")+" "+early+"Ostatnie wyniki w kursie: "+(recent||"to początek kursu")+". Słowa już poznane w kursie (wykorzystuj je i powtarzaj): "+(learned||"brak")+". WAŻNE: opieraj się wyłącznie na materiale tego kursu, nie na piosenkach ani zadaniach spoza kursu. "+(test||role.includes("drill")||role==="mix"||role==="sentences"||role==="translate"||role==="listening"||role==="speaking"?"Nie wprowadzaj nowych słów — utrwalaj poznane. ":"Wprowadź maksymalnie 5-6 NOWYCH słów, resztę buduj z już poznanych. ")+QUALITY+"BARDZO OBFICIE tłumacz i wyjaśniaj, tak jakby uczeń nie znał niczego: każde słowo, każdy przykład i każde zdanie ma tłumaczenie na polski i wymowę zapisaną polskimi literami (pron). Liczba kart teach: "+cfg.tc+(cfg.tc>=3?" — (1) 'Nowe słowa' lub 'Powtórka' ze słowami i wymową; (2) 'Jak to działa' — wyjaśnienie zasady, gramatyki albo wymowy po polsku, 8-12 zdań, prosto, z porównaniem do polskiego i typowymi błędami Polaków, plus 3 przykłady; (3) 'W praktyce' — 4 przykładowe zdania lub mini-dialog z tłumaczeniem.":" — jedna karta 'Przypomnienie' z krótkim, ale konkretnym wyjaśnieniem po polsku (4-6 zdań), słowami i 3 przykładami.")+" Każdy przykład: t = zdanie w języku "+lg.n+", pl = tłumaczenie, pron = wymowa polskimi literami. Ćwiczenia: "+cfg.ex+", ułożone od łatwych do trudniejszych. Polecenia (prompt) po polsku, odpowiedzi (answer) w języku "+lg.n+"; w ćwiczeniach tiles dodaj 2-3 mylące słowa, w match 4 pary (a = słowo w "+lg.n+", b = polskie), w listen i speak answer = krótkie zdanie. Każde ćwiczenie ma: explanation = 2-3 zdania po polsku (dlaczego ta odpowiedź, jaka zasada, typowy błąd) oraz tr = pełne tłumaczenie poprawnej odpowiedzi na polski. Dodatkowo pole video: query_pl = fraza do wyszukiwarki YouTube PO POLSKU (np. 'hiszpański dla początkujących — powitania'), która znajdzie krótki film po polsku uczący tego zagadnienia języka "+lg.n+", query_en = ta sama fraza po angielsku (awaryjnie, gdy nie będzie polskiego filmu), watch = 2-3 punkty po polsku, na co zwrócić uwagę podczas oglądania. Zwróć JSON: {\"teach\":[{\"title\":\"\",\"body\":\"\",\"examples\":[{\"t\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}]}],\"video\":{\"query_pl\":\"\",\"query_en\":\"\",\"watch\":[\"\"]},\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"}]}");
+  let ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
   if(ex.length<6)throw new Error("AI przygotowało za mało ćwiczeń. Spróbuj jeszcze raz.");
   const teach=(o.teach||[]).filter(c=>c&&c.title).map(c=>({title:String(c.title),body:String(c.body||""),examples:(c.examples||[]).filter(e=>e&&e.t).map(e=>({t:String(e.t),pl:String(e.pl||""),pron:String(e.pron||"")})).slice(0,8),words:(c.words||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,8)})).slice(0,4);
   if(!teach.length)throw new Error("AI nie przygotowało wyjaśnień. Spróbuj jeszcze raz.");
+  ex=await reviewExercises(lg,pr.level||"A0",ex,teach);
+  if(ex.length<6)throw new Error("Po sprawdzeniu poprawności zostało za mało ćwiczeń. Spróbuj ponownie.");
   const words=teach.flatMap(c=>c.words),v=o.video||{};
-  return{teach,video:{query:String(v.query_pl||v.query||""),query_pl:String(v.query_pl||v.query||""),query_en:String(v.query_en||""),watch:(v.watch||[]).map(String).slice(0,3)},words:words.slice(0,8).map(w=>({w:w.w,pl:w.pl})),exercises:ex,createdAt:Date.now()};
+  return{reviewed:true,teach,video:{query:String(v.query_pl||v.query||""),query_pl:String(v.query_pl||v.query||""),query_en:String(v.query_en||""),watch:(v.watch||[]).map(String).slice(0,3)},words:words.slice(0,8).map(w=>({w:w.w,pl:w.pl})),exercises:ex,createdAt:Date.now()};
 }
 const newSt=ex=>({sp:null,pick:-1,built:[],val:"",selL:-1,matched:[],right:ex.type==="match"?shuffle(ex.pairs.map((_,i)=>i)):[]});
 
@@ -899,6 +901,11 @@ async function openLesson(u,l){
   try{
     const id=P.id+"_"+(P.createdAt||0)+"_"+u+"_"+l,ref=doc(db,"lessons",id),sn=await getDoc(ref);
     let data;if(sn.exists())data=sn.data();else{data=await genLesson(P,u,l);await setDoc(ref,data)}
+    if(!data.reviewed&&data.exercises){
+      const rv=await reviewExercises(myLang(),(P.profile&&P.profile.level)||"A0",data.exercises,data.teach||[]);
+      if(rv.length>=6)data.exercises=rv;
+      data.reviewed=true;updateDoc(ref,{exercises:data.exercises,teach:data.teach||[],reviewed:true}).catch(()=>{});
+    }
     if(data.video&&data.video.query&&!data.video.tried){
       data.video.tried=true;
       try{if(ytKey()){const f=await findLessonVideo(data.video);if(f){data.video.id=f.id;data.video.title=f.title;data.video.channel=f.channel;data.video.lang=f.lang}}}catch(e){data.video.tried=false}
@@ -955,7 +962,7 @@ function lessonView(){
   const voiced=["tiles","type","listen","speak"].includes(ex.type)&&ex.answer;
   let bar;
   if(chk){
-    bar='<div class="lbot '+(rs.ok?"ok":"no")+'"><div class="row c nw"><div style="flex:none">'+rooster(rs.ok?"happy":"sad",54)+'</div><div style="flex:3"><div style="font-weight:800;font-size:18px">'+(rs.ok?"Świetnie!":"Poprawna odpowiedź:")+'</div><div>'+(rs.ok?esc(rs.note||""):'<b>'+esc(ex.answer||"")+'</b>')+'</div></div></div>'+(voiced?'<div style="margin:8px 0;line-height:1.9"><button class="chip" data-act="speak" data-id="0">🔊</button> <button class="chip" data-act="speak" data-id="1">🐢</button> '+wordsHtml(ex.answer)+'</div>':'')+(ex.tr?'<div style="margin-bottom:6px">🇵🇱 <b>'+esc(ex.tr)+'</b></div>':'')+(ex.explanation?'<div class="mut" style="margin-bottom:8px">💡 '+esc(ex.explanation)+'</div>':'')+'<div class="row nw" style="margin-top:6px"><button class="btn sec" data-act="lesAsk" style="flex:none">🐓 Wyjaśnij</button><button class="btn" data-act="lesNext">Dalej</button></div></div>';
+    bar='<div class="lbot '+(rs.ok?"ok":"no")+'"><div class="row c nw"><div style="flex:none">'+rooster(rs.ok?"happy":"sad",54)+'</div><div style="flex:3"><div style="font-weight:800;font-size:18px">'+(rs.ok?"Świetnie!":"Poprawna odpowiedź:")+'</div><div>'+(rs.ok?esc(rs.note||""):'<b>'+esc(ex.answer||"")+'</b>')+'</div></div></div>'+(voiced?'<div style="margin:8px 0;line-height:1.9"><button class="chip" data-act="speak" data-id="0">🔊</button> <button class="chip" data-act="speak" data-id="1">🐢</button> '+wordsHtml(ex.answer)+'</div>':'')+(ex.tr?'<div style="margin-bottom:6px">🇵🇱 <b>'+esc(ex.tr)+'</b></div>':'')+(ex.explanation?'<div class="mut" style="margin-bottom:8px">💡 '+esc(ex.explanation)+'</div>':'')+'<div style="margin-bottom:8px"><button class="chip" data-act="flagEx">🚩 To ćwiczenie jest błędne lub nienaturalne</button></div><div class="row nw" style="margin-top:6px"><button class="btn sec" data-act="lesAsk" style="flex:none">🐓 Wyjaśnij</button><button class="btn" data-act="lesNext">Dalej</button></div></div>';
   }else if(ex.type==="match")bar="";
   else if(ex.type==="speak")bar='<div class="lbot">'+micBtn("les",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="lesSkip">Nie mogę teraz mówić</button></div></div>';
   else{
@@ -1056,6 +1063,46 @@ const ROLE_CFG={
  test:{tc:1,ex:"16 ćwiczeń mieszanych i trudniejszych: 5x choice, 1x match, 4x tiles, 4x type, 1x listen, 1x speak"}};
 function sylUnit(code,i){const g=(GR[code]||GR.en)[i];return{title:TOP[i],desc:"Gramatyka: "+g,grammar:g,syl:i,roles:ROLES,lessons:["Nowe słowa: "+TOP[i],"Utrwalamy słowa","Gramatyka: "+g.split(";")[0],"Ćwiczymy gramatykę","Kolejne słowa: "+TOP[i],"Składamy zdania","Słuchanie","Dialog w praktyce","Mówimy i wymawiamy","Powtórka mieszana","Tłumaczymy zdania","Test jednostki"]}}
 const syllabusUnits=(code,from,n)=>{const a=[];for(let i=from;i<Math.min(TOP.length,from+n);i++)a.push(sylUnit(code,i));return a};
+
+const QUALITY="ZASADY JAKOŚCI: każde zdanie w języku docelowym musi być w pełni poprawne gramatycznie i brzmieć naturalnie — tak, jak mówią rodzimi użytkownicy na co dzień. Nie wymyślaj sztucznych, wymuszonych ani niegramatycznych zdań i form, także jako 'ćwiczenie na błąd'. Ucz też żywego, potocznego języka: tam, gdzie pasuje do poziomu, dodaj autentyczne potoczne wyrażenia lub slang z dopiskiem 'potocznie' w wyjaśnieniu. W ćwiczeniach tiles dodatkowe kafelki muszą być słowami, które w tym zdaniu są niepoprawne (nie twórz dwóch poprawnych zdań); jeśli z kafelków da się ułożyć inne poprawne zdanie, wpisz je w alt. W choice dokładnie jedna odpowiedź jest poprawna, a pozostałe jednoznacznie błędne. ";
+async function reviewExercises(lg,lvl,ex,teach){
+  const brief=ex.map((e,i)=>({i,type:e.type,prompt:e.prompt,answer:e.answer,alt:e.alt,options:e.options,tiles:e.tiles,pairs:e.pairs,explanation:e.explanation,tr:e.tr}));
+  const exs=[];(teach||[]).forEach((c,ci)=>(c.examples||[]).forEach((x,xi)=>exs.push({c:ci,x:xi,t:x.t,pl:x.pl})));
+  for(let tryN=0;tryN<2;tryN++){
+    try{
+      const o=await ai("Jesteś rodzimym użytkownikiem języka "+lg.n+" i surowym korektorem materiałów do nauki dla Polaków (poziom "+lvl+"). Sprawdź poniższe ćwiczenia i przykłady według zasad: (1) każde zdanie w języku "+lg.n+" jest w pełni poprawne gramatycznie i ortograficznie oraz brzmi NATURALNIE, tak jak powiedziałby je rodzimy użytkownik w codziennej rozmowie (potoczny język i slang są dopuszczalne, jeśli są autentyczne); (2) żadnych sztucznych, wymuszonych zdań; (3) w ćwiczeniach tiles sprawdź, czy answer jest poprawne, a z kafelków da się ułożyć tylko zdania zgodne z gramatyką — jeśli da się ułożyć inne poprawne zdanie, dopisz je do alt, a kafelki-wabiki nie mogą tworzyć poprawnej alternatywy; (4) w choice dokładnie jedna odpowiedź jest poprawna, pozostałe jednoznacznie błędne; (5) polskie tłumaczenia (tr, pl) zgadzają się ze zdaniem; (6) explanation nie może twierdzić, że poprawne zdanie jest błędne. Dla każdego ćwiczenia z błędem zwróć poprawioną wersję (fix = pełny obiekt ćwiczenia w tym samym formacie) albo drop=true, jeśli nie da się go naprawić. Dla przykładu z błędem zwróć poprawione t i pl. Jeśli wszystko jest dobre, zwróć puste listy. Zwróć JSON: {\"exercises\":[{\"i\":0,\"drop\":false,\"fix\":{}}],\"examples\":[{\"c\":0,\"x\":0,\"t\":\"\",\"pl\":\"\"}]}\n\nĆwiczenia: "+JSON.stringify(brief)+"\nPrzykłady: "+JSON.stringify(exs));
+      const out=ex.map(e=>e);
+      (o.exercises||[]).forEach(r=>{
+        const i=Number(r.i);if(!(i>=0&&i<out.length))return;
+        if(r.drop||!r.fix){out[i]=null;return}
+        const f=cleanEx({...r.fix},i);out[i]=f||null;
+      });
+      (o.examples||[]).forEach(r=>{const c=teach&&teach[r.c],x=c&&c.examples&&c.examples[r.x];if(x&&r.t){x.t=String(r.t);if(r.pl)x.pl=String(r.pl)}});
+      return out.filter(Boolean);
+    }catch(e){}
+  }
+  return ex;
+}
+async function flagExercise(){
+  const L=S.les,ex=L.queue[L.i];if(!ex)return;
+  const bid=String(ex.id).replace(/r$/,"");
+  if(L.log.length)L.log.pop();
+  if(L.res&&L.res.ok)L.doneCount--;
+  else if(L.res){L.hearts=Math.min(5,(L.hearts||0)+1);L.mistakes=Math.max(0,L.mistakes-1);if(L.wrongEx)L.wrongEx=L.wrongEx.filter(w=>mkey(w)!==mkey(ex))}
+  const i0=L.i;
+  L.queue=L.queue.filter((q,qi)=>qi<i0||String(q.id).replace(/r$/,"")!==bid);
+  L.base=(L.base||[]).filter(e=>e.id!==bid);L.total=Math.max(1,(L.total||1)-1);
+  L.checked=false;L.res=null;toast("Dzięki! Usunąłem to ćwiczenie 🚩");
+  const P=pathOf();
+  try{
+    if(L.side==="review"&&P)await updateDoc(doc(db,"paths",P.id),{mistakes:(P.mistakes||[]).filter(m=>mkey(m)!==mkey(ex))});
+    else if(L.u!=null&&P&&!L.side){
+      const ref=doc(db,"lessons",P.id+"_"+(P.createdAt||0)+"_"+L.u+"_"+L.l),sn=await getDoc(ref);
+      if(sn.exists()){const d=sn.data();await updateDoc(ref,{exercises:(d.exercises||[]).filter(e=>e.id!==bid),flagged:[...(d.flagged||[]),{p:ex.prompt||"",a:ex.answer||"",at:Date.now()}]})}
+    }
+  }catch(e){}
+  if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}
+}
 async function upgradeUnits(P){
   if(P.v>=2||S.tmp.upg)return;S.tmp.upg=true;
   const code=P.lang||myCode();
@@ -1123,9 +1170,11 @@ async function openNews(){
     else{
       const art=await fetchNews(myCode());
       const lv=pr.level||"A0",len=({A0:"60-90",A1:"80-110",A2:"100-150"}[lv])||"150-220";
-      const o=await ai("Poniżej prawdziwy artykuł z Wikinews w języku "+lg.n+". Przygotuj lekcję czytania dla Polaka uczącego się od zera (poziom "+lv+"). 1) adapted: te same fakty przepisane prostszymi słowami i krótkimi zdaniami w języku "+lg.n+" ("+len+" słów). 2) glossary: 5-8 ważnych słów (w, pl, pron = wymowa polskimi literami). 3) summary_pl: 2-3 zdania streszczenia po polsku. 4) exercises: 8 ćwiczeń rozumienia: 4x choice (pytania o fakty z tekstu; prompt po polsku), 2x tiles (zdania z adapted; prompt po polsku), 1x listen (zdanie z adapted), 1x speak (zdanie z adapted). Każde z krótkim explanation po polsku. Zwróć JSON: {\"title\":\"\",\"adapted\":\"\",\"glossary\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"summary_pl\":\"\",\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"listen\",\"answer\":\"\"},{\"type\":\"speak\",\"answer\":\"\"}]}\n\nTytuł: "+art.title+"\nTekst:\n"+art.text);
-      const ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
+      const o=await ai("Poniżej prawdziwy artykuł z Wikinews w języku "+lg.n+". "+QUALITY+" Przygotuj lekcję czytania dla Polaka uczącego się od zera (poziom "+lv+"). 1) adapted: te same fakty przepisane prostszymi słowami i krótkimi zdaniami w języku "+lg.n+" ("+len+" słów). 2) glossary: 5-8 ważnych słów (w, pl, pron = wymowa polskimi literami). 3) summary_pl: 2-3 zdania streszczenia po polsku. 4) exercises: 8 ćwiczeń rozumienia: 4x choice (pytania o fakty z tekstu; prompt po polsku), 2x tiles (zdania z adapted; prompt po polsku), 1x listen (zdanie z adapted), 1x speak (zdanie z adapted). Każde z krótkim explanation po polsku. Zwróć JSON: {\"title\":\"\",\"adapted\":\"\",\"glossary\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"summary_pl\":\"\",\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"listen\",\"answer\":\"\"},{\"type\":\"speak\",\"answer\":\"\"}]}\n\nTytuł: "+art.title+"\nTekst:\n"+art.text);
+      let ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
       if(ex.length<4||!o.adapted)throw new Error("AI nie przygotowało lekcji z artykułu. Spróbuj ponownie.");
+      ex=await reviewExercises(lg,lv,ex,[]);
+      if(ex.length<4)throw new Error("Po sprawdzeniu poprawności zostało za mało ćwiczeń. Spróbuj ponownie.");
       data={teach:[{title:"📰 "+String(o.title||art.title),body:String(o.adapted),tap:true,link:{url:art.url,label:"Oryginał: Wikinews (licencja CC BY)"},examples:[],words:[]},{title:"Słowa i streszczenie",body:String(o.summary_pl||""),examples:[],words:(o.glossary||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,8)}],exercises:ex,createdAt:Date.now()};
       await setDoc(ref,data);
     }
@@ -1181,7 +1230,7 @@ async function startCall(){
   S.call={phase:"loading",caller:nm,msgs:[],turn:0,subs:false,typed:false};S.page="call";render(true);
   try{
     const lg=myLang(),pr=P.profile||{};
-    const o=await ai("Jesteś przyjaznym kogucikiem o imieniu "+nm+" i dzwonisz do ucznia — rozmawiaj jak zwykły rozmówca przez telefon (możesz mieć odrobinę humoru, ale nie udawaj koguta). To krótka (około minutowa) rozmowa telefoniczna w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
+    const o=await ai("Jesteś przyjaznym kogucikiem o imieniu "+nm+" i dzwonisz do ucznia — rozmawiaj jak zwykły rozmówca przez telefon (możesz mieć odrobinę humoru, ale nie udawaj koguta). To krótka (około minutowa) rozmowa telefoniczna w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Mów naturalnie i poprawną gramatyką, jak rodzimy użytkownik (luźny, potoczny styl jest OK, sztuczne zdania nie). Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
     S.call={phase:"ring",msgs:[],turn:0,subs:false,typed:false,caller:nm,scenario:String(o.scenario||""),first:String(o.first||""),first_pl:String(o.first_pl||"")};
     render(true);
     const ring=()=>{if(S.call&&S.call.phase==="ring"&&S.page==="call"){sfx("ring");setTimeout(ring,1800)}};ring();
@@ -1197,7 +1246,7 @@ async function callTurn(inp){
   const C=S.call,lg=myLang();C.phase="eval";render(true);
   const elapsed=Math.round((Date.now()-C.t0)/1000);C.turn++;
   const hist=C.msgs.map(m=>(m.role==="ai"?"Rozmówca: ":"Uczeń: ")+m.text).join("\n");
-  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+". Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej. Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
+  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej. Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
   const parts=[{text:txt}];if(inp.audio)parts.push({inlineData:{mimeType:"audio/wav",data:inp.audio}});
   try{
     const o=await aiCall([{role:"user",parts}],true);
@@ -1626,6 +1675,7 @@ document.addEventListener("click",async e=>{
         else{L.hearts--;L.mistakes++;noteWrong(ex);st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
         render(true);break}
       case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";sfx("fail");render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
+      case"flagEx":await flagExercise();break;
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
       case"lesDone":stopPlay();S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
       case"speak":{if(el.dataset.t!=null&&S.pron)speakText(S.pron.lines[Number(el.dataset.t)],{slow:id==="1"});else speakEx(id==="1");break}
