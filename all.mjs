@@ -324,7 +324,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v13</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v14</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -333,7 +333,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v13</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v14</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -672,7 +672,7 @@ function sPath(){
   const units=(P.units||[]).map((u,ui)=>'<div class="unit"><div class="mut" style="color:#fff8e6">Jednostka '+(ui+1)+'</div><h3 style="margin:2px 0">'+esc(u.title)+'</h3><div class="mut" style="color:#fff8e6">'+esc(u.desc||"")+'</div><div class="mut" style="color:#fff8e6">Etapy: '+u.lessons.filter((x,li)=>isDone(P,ui,li)).length+' / '+u.lessons.length+'</div></div><div style="text-align:center">'+u.lessons.map((t,li)=>{
     const d=isDone(P,ui,li),isCur=cur&&cur.u===ui&&cur.l===li,state=d?"done":isCur?"cur":"lock",pr2=P.prog&&P.prog[ui+"_"+li],off=offs[k++%8];
     return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+(li+1)+'. '+esc(t)+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr2.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
-  return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+'<div class="tiles" style="margin:14px 0"><div class="tile" data-act="srsStart"><span class="em">🧠</span><b>Powtórka słówek</b><span>'+(dueCW().length?dueCW().length+' do powtórki':'nic na dziś')+'</span></div><div class="tile" data-act="cdict"><span class="em">📚</span><b>Słownik kursu</b><span>'+myCW().length+' słów</span></div><div class="tile" data-act="mistakes"><span class="em">🔁</span><b>Powtórka błędów</b><span>'+((P.mistakes||[]).length?(P.mistakes||[]).length+' do powtórki':'brak błędów')+'</span></div><div class="tile" data-act="callStart"><span class="em">📞</span><b>Rozmowa telefoniczna</b><span>około minuty z Puszkiem</span></div><div class="tile" data-act="newsStart"><span class="em">📰</span><b>Prawdziwa wiadomość</b><span>czytanie artykułu dnia</span></div></div>'+tempoChips()+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
+  return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+'<div class="tiles" style="margin:14px 0"><div class="tile" data-act="srsStart"><span class="em">🧠</span><b>Powtórka słówek</b><span>'+(dueCW().length?dueCW().length+' do powtórki':'nic na dziś')+'</span></div><div class="tile" data-act="cdict"><span class="em">📚</span><b>Słownik kursu</b><span>'+myCW().length+' słów</span></div><div class="tile" data-act="mistakes"><span class="em">🔁</span><b>Powtórka błędów</b><span>'+((P.mistakes||[]).length?(P.mistakes||[]).length+' do powtórki':'brak błędów')+'</span></div><div class="tile" data-act="callStart"><span class="em">📞</span><b>Rozmowa telefoniczna</b><span>około minuty z Puszkiem</span></div><div class="tile" data-act="newsStart"><span class="em">📰</span><b>Prawdziwa wiadomość</b><span>prasa w Twoim języku</span></div></div>'+tempoChips()+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
 }
 function sCChat(){
   const P=pathOf();if(!P)return'<div class="card mut">Najpierw rozpocznij kurs.</div>';
@@ -779,7 +779,7 @@ async function openLesson(u,l){
     render(true);
   }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
 }
-const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?(c.tap?'<div style="font-size:17px;line-height:1.8">'+wordsHtml(c.body)+'</div><div class="row nw" style="margin-top:10px"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'">🔊 Przeczytaj na głos</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'" data-slow="1">🐢</button></div><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć tłumaczenie.</div>':'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>'):'')+(c.link?'<div style="margin-top:10px"><a style="color:var(--b)" target="_blank" rel="noopener" href="'+esc(c.link.url)+'">'+esc(c.link.label)+'</a></div>':'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+(w.g?'<div class="mut">'+esc(w.g)+'</div>':'')+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
+const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?(c.tap?'<div style="font-size:17px;line-height:1.8">'+wordsHtml(c.body)+'</div><div class="row nw" style="margin-top:10px"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'">🔊 Przeczytaj na głos</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'" data-slow="1">🐢</button></div><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć tłumaczenie.</div>':'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>'):'')+(c.link?'<div style="margin-top:10px"><a style="color:var(--b)" target="_blank" rel="noopener" href="'+esc(c.link.url)+'">'+esc(c.link.label)+'</a></div>'+(S.les&&S.les.side==="news"?'<div style="margin-top:10px"><button class="chip" data-act="newsOther">🔄 Inny artykuł</button></div>':''):'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+(w.g?'<div class="mut">'+esc(w.g)+'</div>':'')+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
 function startLesson(){
   const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);
 }
@@ -1015,16 +1015,59 @@ async function finishSide(){
   }catch(e){S.err=e.message}
 }
 
-async function fetchNews(code){
-  const base="https://"+code+".wikinews.org/w/api.php",q=p=>fetch(base+"?"+p+"&format=json&origin=*").then(r=>r.json());
-  const rc=await q("action=query&list=recentchanges&rctype=new&rcnamespace=0&rclimit=40");
-  const titles=[...new Set(((rc.query||{}).recentchanges||[]).map(x=>x.title))];
-  for(const t of shuffle(titles).slice(0,8)){
-    const r=await q("action=query&prop=extracts|info&inprop=url&explaintext=1&exsectionformat=plain&titles="+encodeURIComponent(t));
-    const pg=Object.values((r.query||{}).pages||{})[0],txt=((pg&&pg.extract)||"").trim();
-    if(txt.length>500)return{title:pg.title,text:txt.slice(0,3000),url:pg.fullurl||("https://"+code+".wikinews.org/wiki/"+encodeURIComponent(t))};
+const NEWS_FEEDS={
+ en:["https://feeds.bbci.co.uk/news/world/rss.xml","https://feeds.bbci.co.uk/news/rss.xml","https://rss.dw.com/xml/rss-en-all"],
+ es:["https://feeds.bbci.co.uk/mundo/rss.xml","https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"],
+ de:["https://www.tagesschau.de/index~rss2.xml","https://www.spiegel.de/schlagzeilen/index.rss"],
+ fr:["https://www.lemonde.fr/rss/une.xml","https://www.francetvinfo.fr/titres.rss","https://www.france24.com/fr/rss"],
+ it:["https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"],
+ pt:["https://feeds.bbci.co.uk/portuguese/rss.xml","https://rss.dw.com/xml/rss-br-all"]};
+const NEWS_SRC=[[/bbci|bbc\./,"BBC"],[/dw\.com/,"Deutsche Welle"],[/tagesschau/,"Tagesschau"],[/spiegel/,"Der Spiegel"],[/elpais/,"El País"],[/lemonde/,"Le Monde"],[/francetvinfo/,"franceinfo"],[/france24/,"France 24"],[/ansa/,"ANSA"]];
+const srcName=u=>{const h=String(u);const m=NEWS_SRC.find(x=>x[0].test(h));return m?m[1]:(h.match(/\/\/([^\/]+)/)||[0,"źródło"])[1].replace(/^www\./,"")};
+async function tfetch(url,ms){
+  const ac=typeof AbortController!=="undefined"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),ms||9000):null;
+  try{return await fetch(url,ac?{signal:ac.signal}:undefined)}finally{if(t)clearTimeout(t)}
+}
+const htmlText=h=>{try{const d=new DOMParser().parseFromString(String(h),"text/html");return(d.body.textContent||"").replace(/\s+/g," ").trim()}catch(e){return String(h).replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim()}};
+async function fullArticle(url){
+  try{
+    const r=await tfetch("https://api.allorigins.win/raw?url="+encodeURIComponent(url),9000);if(!r.ok)return"";
+    const d=new DOMParser().parseFromString(await r.text(),"text/html");
+    d.querySelectorAll("script,style,nav,footer,header,aside,form,figure").forEach(x=>x.remove());
+    const root=d.querySelector("article")||d.body;
+    return[...root.querySelectorAll("p")].map(p=>p.textContent.replace(/\s+/g," ").trim()).filter(t=>t.length>60).join("\n").slice(0,3000);
+  }catch(e){return""}
+}
+async function wikiNews(code){
+  for(const back of [1,2]){
+    const dt=dayPlus(-back).split("-");
+    try{
+      const r=await tfetch("https://"+code+".wikipedia.org/api/rest_v1/feed/featured/"+dt[0]+"/"+dt[1]+"/"+dt[2],9000);if(!r.ok)continue;
+      const j=await r.json(),arts=((j.mostread||{}).articles||[]).filter(x=>x.extract&&x.extract.length>250&&!/^(Special|Wikipedia|Portal|Category|Kategoria|Spezial)/i.test(x.title||""));
+      const pick=shuffle(arts).slice(0,1)[0];
+      if(pick)return{title:pick.normalizedtitle||pick.title,text:pick.extract.slice(0,3000),url:(pick.content_urls&&pick.content_urls.desktop&&pick.content_urls.desktop.page)||("https://"+code+".wikipedia.org/wiki/"+encodeURIComponent(pick.title)),source:"Wikipedia (najczęściej czytane wczoraj)"};
+    }catch(e){}
   }
-  throw new Error("Nie znaleziono teraz odpowiedniej wiadomości w Wikinews. Spróbuj później.");
+  return null;
+}
+async function fetchNews(code){
+  const feeds=shuffle(NEWS_FEEDS[code]||[]);let tries=0;
+  for(const f of feeds){
+    try{
+      const r=await tfetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(f),9000);if(!r.ok)continue;
+      const j=await r.json();if(j.status&&j.status!=="ok")continue;
+      for(const it of shuffle(j.items||[]).slice(0,4)){
+        if(tries++>=7)break;
+        const title=htmlText(it.title||""),snip=htmlText((it.content&&it.content.length>(it.description||"").length?it.content:it.description)||"");
+        let text=snip;
+        if(text.length<600&&it.link){const full=await fullArticle(it.link);if(full.length>text.length)text=full}
+        text=(title+". "+text).trim();
+        if(text.length>=220)return{title,text:text.slice(0,3000),url:it.link||f,source:srcName(f)};
+      }
+    }catch(e){}
+  }
+  const w=await wikiNews(code);if(w)return w;
+  throw new Error("Nie udało się teraz pobrać wiadomości (serwisy informacyjne są chwilowo niedostępne albo brak internetu). Spróbuj za chwilę.");
 }
 async function openNews(){
   const P=pathOf();if(!P)return;
@@ -1036,12 +1079,12 @@ async function openNews(){
     else{
       const art=await fetchNews(myCode());
       const lv=pr.level||"A0",len=({A0:"60-90",A1:"80-110",A2:"100-150"}[lv])||"150-220";
-      const o=await ai("Poniżej prawdziwy artykuł z Wikinews w języku "+lg.n+". "+QUALITY+" Przygotuj lekcję czytania dla Polaka uczącego się od zera (poziom "+lv+"). 1) adapted: te same fakty przepisane prostszymi słowami i krótkimi zdaniami w języku "+lg.n+" ("+len+" słów). 2) glossary: 5-8 ważnych słów (w, pl, pron = wymowa polskimi literami). 3) summary_pl: 2-3 zdania streszczenia po polsku. 4) exercises: 8 ćwiczeń rozumienia: 4x choice (pytania o fakty z tekstu; prompt po polsku), 2x tiles (zdania z adapted; prompt po polsku), 1x listen (zdanie z adapted), 1x speak (zdanie z adapted). Każde z krótkim explanation po polsku. Zwróć JSON: {\"title\":\"\",\"adapted\":\"\",\"glossary\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"summary_pl\":\"\",\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"listen\",\"answer\":\"\"},{\"type\":\"speak\",\"answer\":\"\"}]}\n\nTytuł: "+art.title+"\nTekst:\n"+art.text);
+      const o=await ai("Poniżej prawdziwy artykuł prasowy ("+art.source+") w języku "+lg.n+". Opieraj się WYŁĄCZNIE na faktach z tego tekstu, niczego nie zmyślaj; jeśli tekst jest krótki, przygotuj krótszą lekcję. "+QUALITY+" Przygotuj lekcję czytania dla Polaka uczącego się od zera (poziom "+lv+"). 1) adapted: te same fakty przepisane prostszymi słowami i krótkimi zdaniami w języku "+lg.n+" ("+len+" słów). 2) glossary: 5-8 ważnych słów (w, pl, pron = wymowa polskimi literami). 3) summary_pl: 2-3 zdania streszczenia po polsku. 4) exercises: 8 ćwiczeń rozumienia: 4x choice (pytania o fakty z tekstu; prompt po polsku), 2x tiles (zdania z adapted; prompt po polsku), 1x listen (zdanie z adapted), 1x speak (zdanie z adapted). Każde z krótkim explanation po polsku. Zwróć JSON: {\"title\":\"\",\"adapted\":\"\",\"glossary\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"summary_pl\":\"\",\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"listen\",\"answer\":\"\"},{\"type\":\"speak\",\"answer\":\"\"}]}\n\nTytuł: "+art.title+"\nTekst:\n"+art.text);
       let ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
       if(ex.length<4||!o.adapted)throw new Error("AI nie przygotowało lekcji z artykułu. Spróbuj ponownie.");
       ex=await reviewExercises(lg,lv,ex,[]);
       if(ex.length<4)throw new Error("Po sprawdzeniu poprawności zostało za mało ćwiczeń. Spróbuj ponownie.");
-      data={teach:[{title:"📰 "+String(o.title||art.title),body:String(o.adapted),tap:true,link:{url:art.url,label:"Oryginał: Wikinews (licencja CC BY)"},examples:[],words:[]},{title:"Słowa i streszczenie",body:String(o.summary_pl||""),examples:[],words:(o.glossary||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,8)}],exercises:ex,createdAt:Date.now()};
+      data={teach:[{title:"📰 "+String(o.title||art.title),body:String(o.adapted),tap:true,link:{url:art.url,label:"Źródło: "+art.source+" — otwórz oryginał"},examples:[],words:[]},{title:"Słowa i streszczenie",body:String(o.summary_pl||""),examples:[],words:(o.glossary||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,8)}],exercises:ex,createdAt:Date.now()};
       await setDoc(ref,data);
     }
     S.les={phase:"teach",ci:0,side:"news",title:data.teach[0].title,teach:data.teach,learn:data.teach.flatMap(c=>c.words.map(w=>w.w)),words:[],base:data.exercises,first:false};render(true);
@@ -1642,6 +1685,7 @@ document.addEventListener("click",async e=>{
       case"createTask":await createTask();break;
       case"mistakes":openMistakes();break;
       case"newsStart":await openNews();break;
+      case"newsOther":S.tmp.newsN=(S.tmp.newsN||0)+1;await openNews();break;
       case"callStart":await startCall();break;
       case"callAnswer":answerCall();break;
       case"callEnd":case"callBack":clearCall();S.call=null;S.mic=null;S.page="path";render(true);break;
