@@ -182,6 +182,60 @@ function rooster(mood,size){
    +'<ellipse cx="94" cy="99" rx="4.6" ry="6.5" fill="#a21f4a"/>'+eyes+sad+beak
    +(mood==="talk"?'<path d="M136 70q8 8 0 16M146 64q13 14 0 28" stroke="#22d3ee" stroke-width="3" fill="none" stroke-linecap="round"/>':'')+'</svg>';
 }
+
+function baltazar(mood,size){
+  size=size||100;mood=mood||"stern";
+  const eyes=mood==="smug"?'<path d="M72 66q8-7 16 0M93 66q8-7 16 0" stroke="#1f2340" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M70 55q9-3 18 0M93 55q9-3 18 0" stroke="#4b5057" stroke-width="4.5" fill="none" stroke-linecap="round"/>':'<circle cx="80" cy="64" r="5" fill="#f59e0b"/><circle cx="101" cy="64" r="5" fill="#f59e0b"/><circle cx="80" cy="64" r="2.6" fill="#1f2340"/><circle cx="101" cy="64" r="2.6" fill="#1f2340"/>'+(mood==="angry"?'<path d="M67 49l23 11M114 49l-23 11" stroke="#3b4046" stroke-width="5.5" stroke-linecap="round"/>':'<path d="M68 54l21 6M113 54l-21 6" stroke="#4b5057" stroke-width="5" stroke-linecap="round"/>');
+  const beak=mood==="angry"?'<path d="M83 73h18l-9 7z" fill="#e0a82e"/><path d="M85 82h14l-7 9z" fill="#e0a82e"/><path d="M86 80h12l-6 4z" fill="#8c1d18"/>':'<path d="M84 74h16l-8 13z" fill="#e0a82e"/>';
+  return '<svg class="rooster" viewBox="0 0 200 212" width="'+size+'" height="'+Math.round(size*1.06)+'" xmlns="http://www.w3.org/2000/svg" aria-label="Baltazar, kogut brahma olbrzymia szara, Pan Prokurator"><ellipse cx="100" cy="207" rx="62" ry="5" fill="rgba(0,0,0,.28)"/>'
+  +'<path d="M150 120q38-10 42 30q-14 14-42 6z" fill="#3f444a"/><path d="M148 108q30-26 40 4q-18 6-40 6z" fill="#565c63"/>'
+  +'<ellipse cx="76" cy="186" rx="15" ry="20" fill="#8d9399"/><ellipse cx="124" cy="186" rx="15" ry="20" fill="#8d9399"/><path d="M64 178h24M64 187h24M112 178h24M112 187h24" stroke="#5f656c" stroke-width="2.5" stroke-linecap="round"/><g stroke="#e0a82e" stroke-width="4" stroke-linecap="round"><path d="M66 203l-5 4M76 205v5M86 203l5 4M114 203l-5 4M124 205v5M134 203l5 4"/></g>'
+  +'<ellipse cx="100" cy="138" rx="64" ry="56" fill="#9ca3ab"/><g stroke="#6c737b" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M52 120q10 6 20 0M112 118q10 6 20 0M60 146q10 6 20 0M92 156q10 6 20 0M124 150q10 6 20 0M72 172q10 6 20 0M106 176q10 6 20 0"/></g>'
+  +'<ellipse cx="132" cy="142" rx="24" ry="33" fill="#7f868e" transform="rotate(-14 132 142)"/><g stroke="#5f656c" stroke-width="3" fill="none" stroke-linecap="round"><path d="M118 130q10 5 20 0M120 146q10 5 20 0M122 162q10 5 18 0"/></g>'
+  +'<g fill="#d9dde2"><circle cx="92" cy="96" r="24"/><circle cx="72" cy="104" r="16"/><circle cx="112" cy="104" r="16"/></g>'
+  +'<path d="M54 110q46 26 92 0l8 44q-54 28-108 0z" fill="#14161c"/><path d="M76 106q24 16 48 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M90 112l10 30 10-30z" fill="#fff" stroke="#cfd3dc" stroke-width="1.5"/>'
+  +'<circle cx="132" cy="140" r="9.5" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><text x="132" y="145" text-anchor="middle" font-size="14" font-weight="800" fill="#7a3d00">§</text>'
+  +'<circle cx="90" cy="66" r="28" fill="#d9dde2"/><g fill="#c0392b"><circle cx="79" cy="40" r="6.5"/><circle cx="90" cy="36" r="7"/><circle cx="101" cy="40" r="6.5"/></g><ellipse cx="89" cy="93" rx="4" ry="7" fill="#b3261e"/>'
+  +eyes+'<g fill="rgba(255,255,255,.16)" stroke="#1f2340" stroke-width="2.4"><circle cx="80" cy="64" r="9.5"/><circle cx="101" cy="64" r="9.5"/></g><path d="M89.5 64h2" stroke="#1f2340" stroke-width="2.4"/>'+beak+'</svg>';
+}
+const qpick=(arr,seed)=>arr[Math.abs([...String(seed)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))%arr.length];
+const BQ={
+ introTest:["Szanowny uczniu! Tu Prokurator Baltazar, kogut rasy brahma olbrzymia szara. Oskarżam Cię o to, że umiesz więcej, niż myślisz — albo mniej. Test pokaże! Wszystko, co powiesz, może zostać użyte przeciwko Tobie… w następnej lekcji.","Proszę wstać, sąd idzie! A właściwie kogut. Prokurator Baltazar rozpoczyna rozprawę zwaną testem jednostki. Zarzut: podejrzenie o znajomość materiału. Jak się uczeń przyznaje?"],
+ introGram:["Jestem Baltazar, brahma olbrzymia szara, strażnik gramatyki. Gdzie błąd, tam ja. Zaczynamy rozprawę… khm, lekcję.","Baltazar na posterunku! Czuwam nad każdą końcówką, każdym szykiem zdania i każdym przecinkiem. Uczeń ma prawo zachować milczenie — ale w gramatyce to nie pomaga."],
+ askTest:["Sprawa nr {n}. Oskarżony proszony o odpowiedź.","Pytanie {n}. Pamiętaj: wszystko, co powiesz, może być użyte przeciwko Tobie.","Proszę o ciszę na sali! Pytanie {n} w toku.","Szanowny Sądzie, pytanie {n}. Uczeń już się poci.","Wysoki Sądzie… to znaczy ja. Pytanie {n}!"],
+ okTest:["Zarzut oddalony… tym razem.","Dowód obrony przyjęty. Skrzydło mi drży ze wzruszenia.","Prokurator nie ma pytań. To się rzadko zdarza.","Hm. Poprawnie. Odnotowuję w aktach, mrucząc niechętnie.","Uczeń dobrze odpowiada. Podejrzane. Będę obserwował."],
+ badTest:["Sprzeciw! Błąd wpisany do protokołu.","Obrona leży, oskarżenie się cieszy.","To pójdzie na rozprawę główną, czyli do Powtórki błędów.","Ojojoj. Kodeks Kogucich Praw jasno mówi inaczej.","Dowód winy: błąd w odpowiedzi. Proszę zapamiętać."],
+ askGram:["Gramatyka nie wybacza. Ja też nie.","Paragraf pierwszy: zdanie musi mieć sens. Paragraf drugi: patrz paragraf pierwszy.","Uwaga na końcówki. Koguty widzą wszystko.","Czy uczeń zna odmianę? Zaraz się przekonamy.","Pamiętaj o szyku zdania — Baltazar pamięta."],
+ okGram:["Gramatyka się zgadza. Prokurator się nie zgadza, ale nic nie poradzi.","Brak zarzutów. Na razie.","Dobrze… za dobrze. Podejrzane.","Poprawnie. Odnotowuję w aktach."],
+ badGram:["Sprzeciw! Ta końcówka to wykroczenie.","Wnoszę o poprawkę! Kodeks Gramatyczny mówi inaczej.","Kogut Baltazar kręci głową. A ma ją dużą.","Błąd w zdaniu to wykroczenie drobne, ale uporczywe."]
+};
+function lessonKind(L){
+  const P=pathOf();if(!P||L.side||L.u==null)return"";
+  const un=(P.units||[])[L.u]||{},role=(un.roles||[])[L.l],title=String(L.title||"");
+  if(role==="test"||/^test/i.test(title))return"test";
+  if(role==="grammar"||role==="grammardrill"||/gramat/i.test(title))return"grammar";
+  return"";
+}
+function balStrip(L,ex,chk,rs){
+  const k=lessonKind(L);if(!k)return"";
+  const key=(chk?(rs.ok?"ok":"bad"):"ask")+(k==="test"?"Test":"Gram"),seed=(ex.id||"")+"|"+L.i+"|"+key;
+  const line=qpick(BQ[key],seed).replace("{n}",L.i+1);
+  const mood=chk?(rs.ok?"smug":"angry"):"stern";
+  return'<div class="row c nw" style="margin:2px 0 14px"><div style="flex:none">'+baltazar(mood,58)+'</div><div class="fb'+(chk&&rs.ok?" correct":"")+'" style="flex:3;margin:0"><b>Baltazar'+(k==="test"?", Pan Prokurator":"")+':</b> '+esc(line)+'</div></div>';
+}
+function balIntro(L){
+  const k=lessonKind(L);if(!k||L.ci!==0)return"";
+  return'<div class="fb" style="margin-bottom:10px">'+esc(qpick(k==="test"?BQ.introTest:BQ.introGram,L.title))+'</div>';
+}
+function winHead(L){
+  if(lessonKind(L)!=="test")return mascotHtml("happy",130)+'<h1>Lekcja ukończona!</h1>';
+  const v=L.stars>=3?["smug","Uniewinniony z braku dowodów winy. Sąd jest zawiedziony — tak dobrze to nie powinno pójść.","Wyrok: UNIEWINNIONY"]:L.stars===2?["stern","Wina niewielka, ale jednak jest. Kara: dwie powtórki słówek i jedna filiżanka herbaty.","Wyrok: WARUNKOWO UNIEWINNIONY"]:["angry","Winny! Skazuję na Powtórkę błędów (art. 1 §1 Kodeksu Kogucich Praw). Wyrok uprawomocnia się natychmiast.","Wyrok: WINNY"];
+  return baltazar(v[0],130)+'<h1>'+v[2]+' ⚖️</h1><div class="fb" style="text-align:left"><b>Prokurator Baltazar:</b> '+esc(v[1])+'</div>';
+}
+function failHead(L){
+  if(lessonKind(L)!=="test")return mascotHtml("sad",130)+'<h1>Zabrakło serduszek</h1><div class="mut">Nic się nie stało — spróbuj jeszcze raz. Ćwiczenia zostają te same, więc będzie łatwiej!</div>';
+  return baltazar("angry",130)+'<h1>Skazany! ⚖️</h1><div class="fb" style="text-align:left"><b>Prokurator Baltazar:</b> Zabrakło serduszek, czyli linii obrony. Wnoszę o ponowną rozprawę — ćwiczenia zostają te same, więc tym razem pójdzie lepiej. Sąd się nie obrazi.</div>';
+}
 const mascotHtml=(mood,size,extra)=>'<div class="mascot" data-act="crow" '+(extra||"")+'>'+rooster(mood,size)+'</div>';
 
 let AC=null,SND=localStorage.getItem("snd")!=="0";
@@ -324,7 +378,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v15</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v16</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -333,7 +387,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v15</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v16</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -671,7 +725,7 @@ function sPath(){
   let k=0;const offs=[0,46,74,46,0,-46,-74,-46];
   const units=(P.units||[]).map((u,ui)=>'<div class="unit"><div class="mut" style="color:#fff8e6">Jednostka '+(ui+1)+'</div><h3 style="margin:2px 0">'+esc(u.title)+'</h3><div class="mut" style="color:#fff8e6">'+esc(u.desc||"")+'</div><div class="mut" style="color:#fff8e6">Etapy: '+u.lessons.filter((x,li)=>isDone(P,ui,li)).length+' / '+u.lessons.length+'</div></div><div style="text-align:center">'+u.lessons.map((t,li)=>{
     const d=isDone(P,ui,li),isCur=cur&&cur.u===ui&&cur.l===li,state=d?"done":isCur?"cur":"lock",pr2=P.prog&&P.prog[ui+"_"+li],off=offs[k++%8];
-    return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+(li+1)+'. '+esc(t)+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr2.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
+    return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+(li+1)+'. '+esc(t)+((((u.roles||[])[li]==="test")||/^test/i.test(t))?' ⚖️':'')+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr2.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
   return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+'<div class="tiles" style="margin:14px 0"><div class="tile" data-act="srsStart"><span class="em">🧠</span><b>Powtórka słówek</b><span>'+(dueCW().length?dueCW().length+' do powtórki':'nic na dziś')+'</span></div><div class="tile" data-act="cdict"><span class="em">📚</span><b>Słownik kursu</b><span>'+myCW().length+' słów</span></div><div class="tile" data-act="mistakes"><span class="em">🔁</span><b>Powtórka błędów</b><span>'+((P.mistakes||[]).length?(P.mistakes||[]).length+' do powtórki':'brak błędów')+'</span></div><div class="tile" data-act="callStart"><span class="em">📞</span><b>Rozmowa telefoniczna</b><span>około minuty z Puszkiem</span></div><div class="tile" data-act="newsStart"><span class="em">📰</span><b>Prawdziwa wiadomość</b><span>prasa w Twoim języku</span></div></div>'+tempoChips()+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
 }
 function sCChat(){
@@ -802,13 +856,13 @@ function lessonView(){
   const L=S.les;
   const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="lesTeach">📖</button><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
   if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:80px">'+mascotHtml("talk",120)+'<h3>Puszek przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
-  if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none">'+mascotHtml("talk",64)+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
+  if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none">'+(lessonKind(L)?baltazar("stern",64):mascotHtml("talk",64))+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+balIntro(L)+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
   if(L.phase==="video")return videoView();
   if(L.phase==="win"){
     const acc=Math.round(100*(L.log.filter(x=>x.status==="correct").length)/Math.max(1,L.log.length));
-    return'<div class="lw" style="text-align:center;padding-top:20px">'+mascotHtml("happy",130)+'<h1>Lekcja ukończona!</h1><div class="big-stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(i*.2)+'s">'+(i<L.stars?"★":"☆")+'</span>').join("")+'</div><div class="stats" style="margin-top:20px"><div class="stat"><b>+'+L.xp+'</b><span>XP</span></div><div class="stat"><b>'+acc+'%</b><span>trafność</span></div><div class="stat"><b>'+mmss(L.secs)+'</b><span>czas</span></div></div><div class="mut">'+esc(L.msg||"")+'</div></div><div class="lbot ok"><button class="btn full" data-act="lesDone">Kontynuuj</button><button class="chip" data-act="lesVocab" style="margin-top:10px">＋ Dodaj słówka z lekcji do fiszek</button></div>';
+    return'<div class="lw" style="text-align:center;padding-top:20px">'+winHead(L)+'<div class="big-stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(i*.2)+'s">'+(i<L.stars?"★":"☆")+'</span>').join("")+'</div><div class="stats" style="margin-top:20px"><div class="stat"><b>+'+L.xp+'</b><span>XP</span></div><div class="stat"><b>'+acc+'%</b><span>trafność</span></div><div class="stat"><b>'+mmss(L.secs)+'</b><span>czas</span></div></div><div class="mut">'+esc(L.msg||"")+'</div></div><div class="lbot ok"><button class="btn full" data-act="lesDone">Kontynuuj</button><button class="chip" data-act="lesVocab" style="margin-top:10px">＋ Dodaj słówka z lekcji do fiszek</button></div>';
   }
-  if(L.phase==="fail")return'<div class="lw" style="text-align:center;padding-top:50px">'+mascotHtml("sad",130)+'<h1>Zabrakło serduszek</h1><div class="mut">Nic się nie stało — spróbuj jeszcze raz. Ćwiczenia zostają te same, więc będzie łatwiej!</div></div><div class="lbot"><button class="btn full" data-act="lesRetry">Spróbuj ponownie</button><button class="btn sec full" data-act="lesDone" style="margin-top:8px">Wróć do ścieżki</button></div>';
+  if(L.phase==="fail")return'<div class="lw" style="text-align:center;padding-top:50px">'+failHead(L)+'</div><div class="lbot"><button class="btn full" data-act="lesRetry">Spróbuj ponownie</button><button class="btn sec full" data-act="lesDone" style="margin-top:8px">Wróć do ścieżki</button></div>';
   const ex=L.queue[L.i],st=L.st,chk=L.checked,rs=L.res||{};
   let body="";
   if(ex.type==="choice"){
@@ -834,7 +888,7 @@ function lessonView(){
     const can=ex.type==="choice"?st.pick>=0:ex.type==="tiles"?st.built.length>0:true;
     bar='<div class="lbot"><button class="btn full" data-act="lesCheck" '+(can?"":"disabled")+'>Sprawdź</button>'+(ex.type==="listen"?'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="lesSkip">Nie mogę teraz słuchać</button></div>':'')+'</div>';
   }
-  return'<div class="lw">'+head(Math.round(100*L.doneCount/Math.max(1,L.total)))+body+'</div>'+bar;
+  return'<div class="lw">'+head(Math.round(100*L.doneCount/Math.max(1,L.total)))+balStrip(L,ex,chk,rs)+body+'</div>'+bar;
 }
 function speakEx(slow){
   const ex=S.les.queue[S.les.i];
