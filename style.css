@@ -112,3 +112,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .mic{animation:recp 1s infinite}
 @keyframes recp{50%{box-shadow:0 0 0 8px rgba(251,113,133,.25)}}
 .lyrics .w,.fb .w,.card .w{cursor:pointer}
+
+body.course{--a:#f59e0b;--b:#34d399;--p:#fb7185}
+body.course::before{background:radial-gradient(700px 420px at 8% -5%,rgba(245,158,11,.30),transparent 60%),radial-gradient(640px 420px at 100% 5%,rgba(52,211,153,.22),transparent 60%),radial-gradient(600px 500px at 50% 110%,rgba(251,113,133,.14),transparent 60%)}
+.cbanner{padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#f59e0b,#34d399);color:#1b1b2f;font-weight:800;font-size:13px;letter-spacing:.4px;margin-bottom:14px}
+.bar .sep{width:2px;background:linear-gradient(180deg,transparent,#f59e0b,transparent);margin:4px 3px;border-radius:2px;flex:none}
+.bar button.course{color:#fbbf24}.bar button.course.on{background:linear-gradient(135deg,rgba(245,158,11,.5),rgba(52,211,153,.35));color:#fff}
+body.course .unit{background:linear-gradient(135deg,#d97706,#059669)}

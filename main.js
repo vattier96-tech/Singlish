@@ -5,6 +5,7 @@ function render(force){
     const a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("#app").contains(a))return;
   }
+  document.body.classList.toggle("course",S.role==="student"&&["path","lesson","cchat"].includes(S.page));
   const app=$("#app");
   if(!S.role){app.innerHTML=vHome();return}
   if(S.role==="student"&&!me()){app.innerHTML=vPicker();return}
@@ -29,8 +30,20 @@ document.addEventListener("keydown",e=>{
   if(id==="dq"){e.preventDefault();document.querySelector('[data-act="dictGo"]').click()}
   else if(id==="rv"){e.preventDefault();document.querySelector('[data-act="revCheck"]').click()}
   else if(id==="lin"&&!e.shiftKey&&S.les&&!S.les.checked){e.preventDefault();lesCheck()}
+  else if(id==="oin"&&!e.shiftKey){e.preventDefault();document.querySelector('[data-act="onbSend"]').click()}
+  else if(id==="ccin"&&!e.shiftKey){e.preventDefault();document.querySelector('[data-act="ccsend"]').click()}
   else if(id==="cin"&&!e.shiftKey){e.preventDefault();document.querySelector('[data-act="tsend"]').click()}
 });
+async function buildPath(){
+  const O=S.onb||initOnb(),prof=O.profile||{level:"A0",goal:"",notes:"",pace:"normal"};
+  S.tmp.pathBusy=true;S.err="";render(true);
+  try{
+    const units=await genUnits(prof,[],2);
+    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,prog:{},xp:0,recent:[],learned:[],createdAt:Date.now()});
+    S.onb=null;toast("Kurs gotowy! 🐓");
+  }catch(er){S.err=er.message}
+  S.tmp.pathBusy=false;render(true);
+}
 const getTask=(id,type)=>type==="song"?S.songs.find(x=>x.id===id):S.sets.find(x=>x.id===id);
 function startEdit(id,type){
   const t=getTask(id,type);if(!t)return;
@@ -53,7 +66,7 @@ document.addEventListener("click",async e=>{
       case"switch":stopPlay();S.role="";S.sid="";S.page="home";S.tstu="";S.err="";localStorage.removeItem("role");localStorage.removeItem("sid");render(true);break;
       case"chooseStu":S.sid=id;localStorage.setItem("sid",id);S.page="home";render(true);break;
       case"nav":stopPlay();S.err="";if(S.role==="teacher"){S.tpage=id;S.tstu=""}else S.page=id;render(true);window.scrollTo(0,0);break;
-      case"back":S.rev=null;S.err="";S.page=SUBS.includes(S.page)?"learn":"home";render(true);break;
+      case"back":S.rev=null;S.err="";S.page=S.page==="cchat"?"path":SUBS.includes(S.page)?"learn":"home";render(true);break;
       case"tback":S.tstu="";render(true);break;
       case"learn":S.err="";if(id==="review")await startReview();else{S.page=id;render(true)}break;
       case"day":S.day=id;render(true);break;
@@ -93,8 +106,17 @@ document.addEventListener("click",async e=>{
       case"vDel":if(confirm("Usunąć to słówko z fiszek?"))await deleteDoc(doc(db,"vocab",id));break;
       case"revKnow":await revKnow();break;
       case"revEnd":await finishReview();render(true);break;
-      case"pathStart":{const lv=$("#plv").value;S.tmp.pathBusy=true;S.err="";render(true);try{const units=await genOutline(lv);await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),level:lv,units,prog:{},createdAt:Date.now()});toast("Kurs gotowy! 🐓")}catch(er){S.err=er.message}S.tmp.pathBusy=false;render(true);break}
-      case"pathReset":if(confirm("Zacząć kurs od nowa? Postęp na ścieżce zostanie usunięty.")){await deleteDoc(doc(db,"paths",S.sid+"_"+myCode()))}break;
+      case"onbSend":await onbSend($("#oin").value);break;
+      case"onbSkip":{const O=S.onb||initOnb();O.profile={level:"A0",goal:"",notes:"zaczyna całkiem od zera",pace:"normal"};O.done=true;await buildPath();break}
+      case"pathBuild":await buildPath();break;
+      case"pathReset":if(confirm("Zacząć kurs od nowa? Postęp w kursie zostanie usunięty, a Puszek znów zada Ci kilka pytań.")){await deleteDoc(doc(db,"paths",S.sid+"_"+myCode()));S.onb=null;S.cc=null}break;
+      case"cchat":S.page="cchat";render(true);break;
+      case"ccsend":await sendCChat($("#ccin").value);break;
+      case"ccsugg":await sendCChat(id);break;
+      case"teachNext":{const L=S.les;if(L.ci>=L.teach.length-1)startLesson();else{L.ci++;render(true);window.scrollTo(0,0)}break}
+      case"teachPrev":S.les.ci=Math.max(0,S.les.ci-1);render(true);window.scrollTo(0,0);break;
+      case"lesTeach":sheet(S.les.teach.map(teachHtml).join(""));break;
+      case"lesVocab":{let n=0;for(const w of (S.les.teach||[]).flatMap(c=>c.words)){if(await addVocab({word:w.w,pl:w.pl},"kurs: "+S.les.title))n++}toast(n?"Dodano "+n+" słówek do fiszek ✓":"Te słówka już są w fiszkach");break}
       case"openLesson":await openLesson(Number(el.dataset.u),Number(el.dataset.l));break;
       case"lesStart":startLesson();break;
       case"lesClose":if(confirm("Wyjść z lekcji? Postęp tej lekcji przepadnie.")){S.page="path";S.les=null;render(true)}break;

@@ -1,15 +1,15 @@
 
 function top(){
   const st=S.role==="student"?me():null;
-  const sub=["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)||S.tstu;
+  const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
   return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.2</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
-  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["path","🐓","Kurs"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
-  const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page);
-  return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
+  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["learn","🧠","Nauka"],["progress","📈","Postępy"],["sep"],["path","🐓","Kurs"]];
+  const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page==="cchat"?"path":S.page);
+  return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
   return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.2</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
@@ -54,20 +54,20 @@ function sLearn(){
 }
 function barsHtml(sid){
   const d=[];for(let i=13;i>=0;i--)d.push(dayAgo(i));
-  const m=d.map(x=>Math.round(S.attempts.filter(a=>a.studentId===sid&&a.day===x).reduce((s,a)=>s+(a.seconds||0),0)/60));
+  const m=d.map(x=>Math.round(S.attempts.filter(a=>a.studentId===sid&&a.kind!=="path"&&a.day===x).reduce((s,a)=>s+(a.seconds||0),0)/60));
   const mx=Math.max(1,...m);
   return '<div class="bars">'+m.map(v=>'<div style="height:'+Math.max(4,Math.round(100*v/mx))+'%"><span>'+(v||"")+'</span></div>').join("")+'</div><div class="lbl">'+d.map(x=>'<span>'+x.slice(8)+'</span>').join("")+'</div><div class="mut" style="margin-top:4px">Minuty nauki dziennie (14 dni)</div>';
 }
 function errWords(sid){
   const m={},cat={};
-  S.attempts.filter(a=>a.studentId===sid).forEach(a=>(a.results||[]).forEach(r=>{const s=est(a,r);if(s==="correct")return;const k=String(r.answer||"").toLowerCase();if(!k)return;m[k]=m[k]||{w:k,n:0,g:[]};m[k].n++;if(r.given&&m[k].g.length<3)m[k].g.push(r.given);if(r.category)cat[r.category]=(cat[r.category]||0)+1}));
+  S.attempts.filter(a=>a.studentId===sid&&a.kind!=="path").forEach(a=>(a.results||[]).forEach(r=>{const s=est(a,r);if(s==="correct")return;const k=String(r.answer||"").toLowerCase();if(!k)return;m[k]=m[k]||{w:k,n:0,g:[]};m[k].n++;if(r.given&&m[k].g.length<3)m[k].g.push(r.given);if(r.category)cat[r.category]=(cat[r.category]||0)+1}));
   return{top:Object.values(m).sort((a,b)=>b.n-a.n).slice(0,10),cat};
 }
 function analysisHtml(st){
   const A=st.analysis,E=errWords(st.id);
   return '<div class="card"><div class="row c nw"><h3 style="margin:0;flex:3">🔎 Analiza błędów</h3><button class="btn sec sm" data-act="analyze" data-id="'+st.id+'" style="flex:none">Analizuj z AI</button></div>'+(E.top.length?'<div class="mut" style="margin:10px 0">Najczęściej mylone: '+E.top.map(x=>'<b>'+esc(x.w)+'</b> ('+x.n+'×)').join(", ")+'</div>':'<div class="mut" style="margin-top:8px">Brak błędów do analizy.</div>')+(A?'<div class="sp"></div>'+(A.patterns||[]).map(p=>'<div class="fb typo"><b>'+esc(p.title)+'</b><br>'+esc(p.detail)+'</div>').join("")+(A.advice?'<div class="fb correct">'+esc(A.advice)+'</div>':''):'')+'</div>';
 }
-const myAtt=()=>S.attempts.filter(a=>a.studentId===S.sid);
+const myAtt=()=>S.attempts.filter(a=>a.studentId===S.sid&&a.kind!=="path");
 function sProgress(){
   const st=me(),xp=xpOf(S.sid),rk=rankOf(xp),A=myAtt(),vm=S.vocab.filter(v=>v.studentId===S.sid&&(v.lang||"en")===myCode());
   const tot=A.reduce((s,a)=>s+(a.seconds||0),0);
@@ -118,7 +118,7 @@ function sTutor(){
 }
 function sView(){
   switch(S.page){
-    case"tasks":return sTasks();case"path":return sPath();case"learn":return sLearn();case"progress":return sProgress();case"dict":return sDict();case"vocab":return sVocab();
+    case"tasks":return sTasks();case"path":return sPath();case"cchat":return sCChat();case"learn":return sLearn();case"progress":return sProgress();case"dict":return sDict();case"vocab":return sVocab();
     case"review":return sReview();case"grammar":return sPractice("grammar");case"translate":return sPractice("translate");case"pron":return sPron();case"tutor":return sTutor();
     default:return sHome();
   }
