@@ -41,7 +41,7 @@ async function buildPath(){
   S.tmp.pathBusy=true;S.err="";render(true);
   try{
     const start=START[prof.level]||0,units=syllabusUnits(myCode(),start,2);
-    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,sylNext:start+2,prog:{},xp:0,recent:[],learned:[],mistakes:[],createdAt:Date.now()});
+    await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),profile:prof,units,sylNext:start+2,v:2,prog:{},xp:0,recent:[],learned:[],mistakes:[],createdAt:Date.now()});
     S.onb=null;toast("Kurs gotowy! 🐓");
   }catch(er){S.err=er.message}
   S.tmp.pathBusy=false;render(true);
@@ -108,7 +108,8 @@ document.addEventListener("click",async e=>{
       case"callAnswer":answerCall();break;
       case"callEnd":case"callBack":clearCall();S.call=null;S.mic=null;S.page="path";render(true);break;
       case"callAgain":clearCall();await startCall();break;
-      case"callReplay":{const l=[...S.call.msgs].reverse().find(x=>x.role==="ai");if(l)speakText(l.text);break}
+      case"callReplay":{const l=[...S.call.msgs].reverse().find(x=>x.role==="ai");if(l)speakText(l.text,{slow:id==="1"});break}
+      case"ttsRate":localStorage.setItem("tts",id);speakText(({en:"Hello, how are you?",es:"Hola, ¿cómo estás?",de:"Hallo, wie geht es dir?",fr:"Bonjour, ça va ?",it:"Ciao, come stai?",pt:"Olá, tudo bem?"})[myCode()]||"Hello");render(true);break;
       case"callSubs":S.call.subs=!S.call.subs;render(true);break;
       case"callType":S.call.typed=true;render(true);break;
       case"callSend":{const tx=($("#ctext").value||"").trim();if(!tx){toast("Wpisz odpowiedź");break}await callTurn({text:tx});break}

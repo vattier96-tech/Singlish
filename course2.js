@@ -8,14 +8,50 @@ fr:["être: je suis, tu es; alfabet, akcenty i wymowa","être, s'appeler; zaimki
 it:["essere: io sono, tu sei; alfabet i wymowa (c, g, gli)","essere, chiamarsi; zaimki osobowe; pytania","avere; liczby; quanti anni hai?","rodzaj i liczba, przymiotniki, dzierżawcze","czasowniki -are/-ere/-ire w teraźniejszym; rodzajniki","c'è / ci sono; przyimki miejsca","czasowniki zwrotne; andare, fare; godziny","questo/quello; costare; piacere","imperativo; przyimki złożone (nel, sul, alla)","piacere + bezokolicznik; stare + gerundio","stopniowanie przymiotników; pory roku","passato prossimo (avere/essere)","futuro semplice; stare per","imperfetto – podstawy"],
 pt:["ser: eu sou, tu és; alfabet i wymowa (samogłoski nosowe)","ser, chamar-se; zaimki osobowe; pytania","ter; liczby; quantos anos tens?","rodzaj i liczba, przymiotniki, dzierżawcze","czasowniki -ar/-er/-ir w teraźniejszym; rodzajniki","há / estar; przyimki miejsca","czasowniki zwrotne; ir, fazer; godziny","demonstrativos (este/esse); gostar de; ceny","imperativo; przyimki kierunku (a, para, em)","gostar de + bezokolicznik; estar a + bezokolicznik","comparativos; pory roku","pretérito perfeito","ir + bezokolicznik; futuro simples","pretérito imperfeito – podstawy"]};
 const START={A0:0,A1:3,A2:8,B1:12,B2:13};
-const ROLES=["vocab","grammar","dialog","test"];
+const ROLES=["vocab","vocabdrill","grammar","grammardrill","vocab2","sentences","listening","dialog","speaking","mix","translate","test"];
 const ROLE_TXT={
- vocab:"To lekcja SŁOWNICTWA: wprowadź 5-6 nowych słów lub zwrotów z tematu jednostki (z wymową), ćwiczenia głównie rozpoznawanie i tłumaczenie.",
- grammar:"To lekcja GRAMATYKI: wyjaśnij dokładnie zagadnienie jednostki (reguła, wyjątki, odmiana zapisana w body jako lista wierszy), pokaż 3-4 przykłady; ćwiczenia: uzupełnianie, przekształcanie, składanie zdań.",
- dialog:"To lekcja DIALOGU I SŁUCHANIA: karta 'W praktyce' to krótki dialog (4-6 replik, każda w osobnej pozycji examples z tłumaczeniem); ćwiczenia: rozumienie, słuchanie i mówienie.",
- test:"To TEST JEDNOSTKI: nie wprowadzaj nowych słów; karty teach to zwięzłe podsumowanie jednostki (słowa i reguła); przygotuj 14 ćwiczeń mieszanych, trudniejszych niż zwykle."};
-function sylUnit(code,i){const g=(GR[code]||GR.en)[i];return{title:TOP[i],desc:"Gramatyka: "+g,grammar:g,syl:i,roles:ROLES,lessons:["Słownictwo: "+TOP[i],"Gramatyka: "+g.split(";")[0],"Dialog i słuchanie","Test jednostki"]}}
+ vocab:"ETAP: NOWE SŁOWNICTWO. Wprowadź 5-6 nowych słów lub zwrotów z tematu jednostki (z wymową i obrazowym skojarzeniem), pokaż je w prostych zdaniach.",
+ vocabdrill:"ETAP: UTRWALANIE SŁÓW z poprzedniego etapu (jak seria powtórek w Duolingo). W karcie teach krótkie przypomnienie słów; w ćwiczeniach wielokrotnie wracaj do TYCH SAMYCH słów w różnych formach (słowo→polski, polski→słowo, słuchanie, układanie).",
+ grammar:"ETAP: NOWA GRAMATYKA. Wyjaśnij dokładnie zagadnienie jednostki od podstaw: reguła, kiedy używać, wyjątki, pełna odmiana lub schemat zapisany w body jako lista wierszy, porównanie z polskim, 3-4 przykłady z tłumaczeniem.",
+ grammardrill:"ETAP: UTRWALANIE GRAMATYKI. W karcie teach krótkie przypomnienie reguły; w ćwiczeniach wielokrotnie ćwicz tę samą regułę na różnych słowach (uzupełnianie, przekształcanie, układanie zdań).",
+ vocab2:"ETAP: DRUGA PORCJA SŁÓW. Wprowadź 5-6 KOLEJNYCH, innych niż poprzednio słów z tematu jednostki i połącz je z już poznanymi w zdaniach.",
+ sentences:"ETAP: SKŁADAMY ZDANIA. Ćwicz budowanie pełnych zdań ze słów i reguł z tej jednostki; od najkrótszych do dłuższych.",
+ listening:"ETAP: SŁUCHANIE. Większość ćwiczeń to rozpoznawanie ze słuchu: zdania z tej jednostki, dyktando, pytania o rozumienie usłyszanego zdania.",
+ dialog:"ETAP: DIALOG W PRAKTYCE. Karta 'W praktyce' to krótki dialog (4-6 replik, każda w osobnej pozycji examples z tłumaczeniem i wymową); ćwiczenia sprawdzają rozumienie dialogu i użycie fraz.",
+ speaking:"ETAP: MÓWIMY I WYMAWIAMY. W karcie teach wskazówki wymowy trudnych głosek tej jednostki; ćwiczenia: dużo zdań do powtórzenia na głos (speak) i słuchania (listen).",
+ mix:"ETAP: POWTÓRKA MIESZANA całej jednostki. Mieszaj słowa i gramatykę z poprzednich etapów, w różnych formach ćwiczeń; wracaj do rzeczy, które sprawiają najwięcej trudności.",
+ translate:"ETAP: TŁUMACZYMY ZDANIA. Głównie tłumaczenie z polskiego na język docelowy (type i tiles) — zdania z tej jednostki, od prostych do złożonych.",
+ test:"ETAP: TEST JEDNOSTKI. Nie wprowadzaj nowych słów; karta teach to zwięzłe podsumowanie jednostki (słowa i reguła); ćwiczenia mieszane i trudniejsze niż zwykle."};
+const ROLE_CFG={
+ vocab:{tc:3,ex:"12 ćwiczeń: 5x choice, 2x match, 2x tiles, 2x type, 1x listen"},
+ vocabdrill:{tc:1,ex:"14 ćwiczeń: 4x choice (słowo→polski), 3x choice (polski→słowo), 2x match, 2x type, 2x listen, 1x speak"},
+ grammar:{tc:3,ex:"12 ćwiczeń: 3x choice, 3x type, 4x tiles, 1x match, 1x listen"},
+ grammardrill:{tc:1,ex:"14 ćwiczeń: 3x choice, 4x type, 5x tiles, 2x listen"},
+ vocab2:{tc:3,ex:"12 ćwiczeń: 5x choice, 2x match, 2x tiles, 2x type, 1x listen"},
+ sentences:{tc:1,ex:"14 ćwiczeń: 8x tiles, 3x type, 2x listen, 1x speak"},
+ listening:{tc:1,ex:"12 ćwiczeń: 6x listen, 3x choice (rozumienie usłyszanego zdania — w prompt podaj zdanie lub pytanie po polsku), 2x type (dyktando), 1x speak"},
+ dialog:{tc:3,ex:"12 ćwiczeń: 4x choice (rozumienie dialogu), 3x tiles, 2x listen, 2x speak, 1x type"},
+ speaking:{tc:1,ex:"12 ćwiczeń: 6x speak, 3x listen, 3x choice"},
+ mix:{tc:1,ex:"14 ćwiczeń: 4x choice, 2x match, 3x tiles, 3x type, 1x listen, 1x speak"},
+ translate:{tc:1,ex:"14 ćwiczeń: 8x type, 4x tiles, 2x listen"},
+ test:{tc:1,ex:"16 ćwiczeń mieszanych i trudniejszych: 5x choice, 1x match, 4x tiles, 4x type, 1x listen, 1x speak"}};
+function sylUnit(code,i){const g=(GR[code]||GR.en)[i];return{title:TOP[i],desc:"Gramatyka: "+g,grammar:g,syl:i,roles:ROLES,lessons:["Nowe słowa: "+TOP[i],"Utrwalamy słowa","Gramatyka: "+g.split(";")[0],"Ćwiczymy gramatykę","Kolejne słowa: "+TOP[i],"Składamy zdania","Słuchanie","Dialog w praktyce","Mówimy i wymawiamy","Powtórka mieszana","Tłumaczymy zdania","Test jednostki"]}}
 const syllabusUnits=(code,from,n)=>{const a=[];for(let i=from;i<Math.min(TOP.length,from+n);i++)a.push(sylUnit(code,i));return a};
+async function upgradeUnits(P){
+  if(P.v>=2||S.tmp.upg)return;S.tmp.upg=true;
+  const code=P.lang||myCode();
+  const units=(P.units||[]).map((u,ui)=>{
+    if(u.syl==null||(u.roles||[]).length>=12)return u;
+    if(Object.keys(P.prog||{}).some(k=>k.startsWith(ui+"_")))return u;
+    return sylUnit(code,u.syl);
+  });
+  try{await updateDoc(doc(db,"paths",P.id),{units,v:2})}catch(e){}
+}
+const TTS={vslow:[0.5,0.38],slow:[0.68,0.5],normal:[0.92,0.6]};
+function tempoChips(){
+  const cur=localStorage.getItem("tts")||"slow";
+  return '<div class="mut" style="margin:10px 0 4px">Tempo lektora</div><div class="chips">'+[["vslow","🐢 Bardzo wolno"],["slow","Wolno"],["normal","Normalnie"]].map(x=>'<button class="chip '+(cur===x[0]?"on":"")+'" data-act="ttsRate" data-id="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';
+}
 async function extendPath(P){
   const code=P.lang||myCode(),nx=P.sylNext!=null?P.sylNext:(P.units||[]).length;
   let add;
@@ -101,11 +137,12 @@ async function startCall(){
   const P=pathOf();if(!P)return;
   const done=nodesOf(P).filter(n=>isDone(P,n.u,n.l));
   if(done.length<2){toast("Rozmowy telefoniczne odblokują się po 2 ukończonych lekcjach 📞");return}
-  S.call={phase:"loading",msgs:[],turn:0,subs:false,typed:false};S.page="call";render(true);
+  const cn=Number(localStorage.getItem("callN")||0);localStorage.setItem("callN",String(cn+1));const nm=cn%2===0?"Darek":"Kalafior";
+  S.call={phase:"loading",caller:nm,msgs:[],turn:0,subs:false,typed:false};S.page="call";render(true);
   try{
     const lg=myLang(),pr=P.profile||{};
-    const o=await ai("Jesteś rozmówcą w krótkiej (około minutowej) rozmowie telefonicznej w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"caller\":\"imię rozmówcy\",\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
-    S.call={phase:"ring",msgs:[],turn:0,subs:false,typed:false,caller:String(o.caller||"Puszek"),scenario:String(o.scenario||""),first:String(o.first||""),first_pl:String(o.first_pl||"")};
+    const o=await ai("Jesteś przyjaznym kogucikiem o imieniu "+nm+" i dzwonisz do ucznia — rozmawiaj jak zwykły rozmówca przez telefon (możesz mieć odrobinę humoru, ale nie udawaj koguta). To krótka (około minutowa) rozmowa telefoniczna w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
+    S.call={phase:"ring",msgs:[],turn:0,subs:false,typed:false,caller:nm,scenario:String(o.scenario||""),first:String(o.first||""),first_pl:String(o.first_pl||"")};
     render(true);
     const ring=()=>{if(S.call&&S.call.phase==="ring"&&S.page==="call"){sfx("ring");setTimeout(ring,1800)}};ring();
   }catch(e){S.page="path";S.err=e.message;S.call=null;render(true)}
@@ -142,15 +179,15 @@ async function saveCall(){
 }
 function callView(){
   const C=S.call;
-  if(C.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:90px">'+mascotHtml("talk",110)+'<h3>Puszek wybiera numer…</h3></div>';
-  if(C.phase==="ring")return'<div class="lw" style="text-align:center;padding-top:40px"><div class="mut">Przychodzące połączenie</div><div class="mascot ringing" style="margin:18px 0">'+rooster("happy",120)+'</div><h2>'+esc(C.caller)+'</h2><div class="mut">'+esc(C.scenario)+'</div></div><div class="lbot"><div class="row nw"><button class="btn danger" data-act="callEnd">Odrzuć</button><button class="btn" data-act="callAnswer" style="background:linear-gradient(135deg,#16a34a,#22c55e)">📞 Odbierz</button></div></div>';
+  if(C.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:90px">'+mascotHtml("talk",110)+'<h3>Kogucik '+esc(C.caller)+' wybiera numer…</h3></div>';
+  if(C.phase==="ring")return'<div class="lw" style="text-align:center;padding-top:40px"><div class="mut">Przychodzące połączenie · kogucik</div><div class="mascot ringing" style="margin:18px 0">'+rooster("happy",120)+'</div><h2>'+esc(C.caller)+'</h2><div class="mut">'+esc(C.scenario)+'</div></div><div class="lbot"><div class="row nw"><button class="btn danger" data-act="callEnd">Odrzuć</button><button class="btn" data-act="callAnswer" style="background:linear-gradient(135deg,#16a34a,#22c55e)">📞 Odbierz</button></div></div>';
   if(C.phase==="end"){
     const S2=C.summary||{};
     return'<div class="lw" style="text-align:center">'+mascotHtml("happy",100)+'<h1>Koniec rozmowy</h1><div class="stats"><div class="stat"><b>'+(S2.understanding!=null?Math.round(S2.understanding):"—")+'%</b><span>rozumienie</span></div><div class="stat"><b>'+(C.avg!=null?C.avg:0)+'%</b><span>poprawność</span></div><div class="stat"><b>+'+(C.xp||0)+'</b><span>XP kursu</span></div></div>'+(S2.strengths?'<div class="fb correct" style="text-align:left"><b>Dobrze:</b> '+esc(S2.strengths)+'</div>':'')+(S2.improve?'<div class="fb typo" style="text-align:left"><b>Popracuj nad:</b> '+esc(S2.improve)+'</div>':'')+'<div class="chat" style="text-align:left;margin-top:14px">'+C.msgs.map(m=>m.role==="ai"?'<div class="msg model">'+esc(m.text)+'<div class="mut">'+esc(m.pl||"")+'</div></div>':'<div class="msg user">'+esc(m.text)+(m.fix?'<div class="mut" style="color:#fde68a">'+esc(m.fix)+'</div>':'')+'</div>').join("")+'</div></div><div class="lbot ok"><div class="row nw"><button class="btn sec" data-act="callAgain">📞 Jeszcze raz</button><button class="btn" data-act="callBack">Wróć do kursu</button></div></div>';
   }
   const last=[...C.msgs].reverse().find(m=>m.role==="ai"),prevMe=[...C.msgs].reverse().find(m=>m.role==="me");
   const busy=C.phase==="eval";
-  return'<div class="lw"><div class="row c nw" style="margin-bottom:14px"><div style="flex:3"><b>📞 '+esc(C.caller)+'</b><div class="mut">'+esc(C.scenario)+'</div></div><div class="timer" style="flex:none">⏱ <span id="ct">'+mmss(Math.floor((Date.now()-C.t0)/1000))+'</span></div></div><div class="card glow" style="text-align:center">'+mascotHtml(busy?"normal":"talk",90)+(C.subs&&last?'<div style="font-size:19px;line-height:1.6;margin-top:10px">'+wordsHtml(last.text)+'</div><div class="mut">'+esc(last.pl||"")+'</div>':'<div class="mut" style="margin-top:10px">🎧 Słuchaj uważnie i odpowiedz. Napisy możesz włączyć, jeśli się zgubisz.</div>')+'<div class="row nw" style="margin-top:12px"><button class="btn sec sm" data-act="callReplay">🔊 Powtórz</button><button class="btn sec sm" data-act="callSubs">'+(C.subs?"🙈 Ukryj napisy":"📝 Napisy")+'</button></div></div>'+(prevMe?'<div class="mut" style="text-align:center">Twoja ostatnia odpowiedź: „'+esc(prevMe.text)+'” · '+prevMe.score+'%'+(prevMe.fix?'<br><span style="color:#fde68a">'+esc(prevMe.fix)+'</span>':'')+'</div>':'')+'</div><div class="lbot">'+(busy?'<button class="btn full" disabled>Rozmówca odpowiada…</button>':(C.typed?'<div class="row nw"><textarea id="ctext" style="min-height:48px;height:48px;flex:4;margin:0" autocapitalize="off" placeholder="Wpisz odpowiedź..."></textarea><button class="btn" data-act="callSend" style="flex:none">Wyślij</button></div>':micBtn("call",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="callType">✍️ Wpisz zamiast mówić</button></div>'))+'<button class="btn danger full" data-act="callEnd" style="margin-top:10px">📵 Rozłącz</button></div>';
+  return'<div class="lw"><div class="row c nw" style="margin-bottom:14px"><div style="flex:3"><b>📞 '+esc(C.caller)+'</b><div class="mut">'+esc(C.scenario)+'</div></div><div class="timer" style="flex:none">⏱ <span id="ct">'+mmss(Math.floor((Date.now()-C.t0)/1000))+'</span></div></div><div class="card glow" style="text-align:center">'+mascotHtml(busy?"normal":"talk",90)+(C.subs&&last?'<div style="font-size:19px;line-height:1.6;margin-top:10px">'+wordsHtml(last.text)+'</div><div class="mut">'+esc(last.pl||"")+'</div>':'<div class="mut" style="margin-top:10px">🎧 Słuchaj uważnie i odpowiedz. Napisy możesz włączyć, jeśli się zgubisz.</div>')+'<div class="row nw" style="margin-top:12px"><button class="btn sec sm" data-act="callReplay">🔊 Powtórz</button><button class="btn sec sm" data-act="callReplay" data-id="1">🐢 Wolniej</button><button class="btn sec sm" data-act="callSubs">'+(C.subs?"🙈 Ukryj napisy":"📝 Napisy")+'</button></div></div>'+(prevMe?'<div class="mut" style="text-align:center">Twoja ostatnia odpowiedź: „'+esc(prevMe.text)+'” · '+prevMe.score+'%'+(prevMe.fix?'<br><span style="color:#fde68a">'+esc(prevMe.fix)+'</span>':'')+'</div>':'')+'</div><div class="lbot">'+(busy?'<button class="btn full" disabled>Rozmówca odpowiada…</button>':(C.typed?'<div class="row nw"><textarea id="ctext" style="min-height:48px;height:48px;flex:4;margin:0" autocapitalize="off" placeholder="Wpisz odpowiedź..."></textarea><button class="btn" data-act="callSend" style="flex:none">Wyślij</button></div>':micBtn("call",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="callType">✍️ Wpisz zamiast mówić</button></div>'))+'<button class="btn danger full" data-act="callEnd" style="margin-top:10px">📵 Rozłącz</button></div>';
 }
 
 const autoCfg=()=>S.auto||{};

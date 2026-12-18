@@ -86,7 +86,7 @@ async function aiCall(contents,json=true,system=""){
   if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w Ustawieniach (na tym urządzeniu).");
   const m=localStorage.getItem("gmodel")||S.config.model||"gemini-3.5-flash-lite";
   const body={contents,generationConfig:{temperature:json?0.3:0.7}};
-  if(json)body.generationConfig.responseMimeType="application/json";
+  if(json){body.generationConfig.responseMimeType="application/json";body.generationConfig.maxOutputTokens=16384}
   if(system)body.systemInstruction={parts:[{text:system}]};
   for(let i=0;i<3;i++){
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});

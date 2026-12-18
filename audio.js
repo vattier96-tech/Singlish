@@ -54,12 +54,12 @@ function bestVoice(lang){
 function speakText(text,o){
   o=o||{};
   if(!window.speechSynthesis){toast("Ta przeglądarka nie odtwarza mowy. Tekst: "+text);return false}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),lang=o.lang||myLang().sr;u.lang=lang;const v=bestVoice(lang);if(v)u.voice=v;u.rate=o.slow?0.6:0.92;speechSynthesis.speak(u);return true}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),lang=o.lang||myLang().sr;u.lang=lang;const v=bestVoice(lang);if(v)u.voice=v;u.rate=(TTS[localStorage.getItem("tts")||"slow"]||TTS.slow)[o.slow?1:0];speechSynthesis.speak(u);return true}
   catch(e){toast("Nie udało się odtworzyć dźwięku");return false}
 }
 function voiceCard(){
   const code=myCode(),pre=myLang().sr.slice(0,2),vs=VOICES.filter(v=>v.lang.toLowerCase().startsWith(pre)),cur=localStorage.getItem("voice_"+code)||"";
-  return '<div class="card"><label>Głos lektora ('+myLang().n+')</label>'+(vs.length?'<select id="vsel"><option value="">Automatycznie (najlepszy dostępny)</option>'+vs.map(v=>'<option value="'+esc(v.name)+'"'+(cur===v.name?" selected":"")+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join("")+'</select>':'<div class="mut" style="margin:6px 0 10px">Brak głosów dla tego języka w tej przeglądarce.</div>')+'<button class="btn sec sm" data-act="voiceTest">🔊 Test głosu</button><div class="mut" style="margin-top:8px">Lepsza jakość na iPhonie: Ustawienia → Dostępność → Treści czytane → Głosy → pobierz głos „Premium" lub „Rozszerzony" dla tego języka.</div></div>';
+  return '<div class="card"><label>Głos lektora ('+myLang().n+')</label>'+(vs.length?'<select id="vsel"><option value="">Automatycznie (najlepszy dostępny)</option>'+vs.map(v=>'<option value="'+esc(v.name)+'"'+(cur===v.name?" selected":"")+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>').join("")+'</select>':'<div class="mut" style="margin:6px 0 10px">Brak głosów dla tego języka w tej przeglądarce.</div>')+''+tempoChips()+'<button class="btn sec sm" data-act="voiceTest">🔊 Test głosu</button><div class="mut" style="margin-top:8px">Lepsza jakość na iPhonie: Ustawienia → Dostępność → Treści czytane → Głosy → pobierz głos „Premium" lub „Rozszerzony" dla tego języka.</div></div>';
 }
 const wordsHtml=txt=>String(txt).split(/\s+/).filter(Boolean).map(w=>'<span class="w" data-act="wordp" data-w="'+esc(w)+'">'+esc(w)+'</span>').join(" ");
 
