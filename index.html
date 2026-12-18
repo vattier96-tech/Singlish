@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Singlish">
 <meta name="theme-color" content="#090a17">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
-<title>Singlish v12</title>
+<title>Singlish v13</title>
 <style>
 :root{--bg:#090a17;--c1:rgba(255,255,255,.055);--ln:rgba(255,255,255,.09);--tx:#f1f2ff;--mut:#9ba1c7;--a:#8b5cf6;--b:#22d3ee;--p:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -177,11 +177,11 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,cwords:[],songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
-sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");
+sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");sub("cwords","cwords");
 onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
 onSnapshot(doc(db,"settings","auto"),s=>{S.auto=s.data()||null;render()},fail);
 
@@ -378,10 +378,12 @@ async function ensurePron(d){
 }
 function wordCard(d){
   const have=S.vocab.some(v=>v.id===S.sid+"_"+wid(d.word));
-  return '<h2 style="margin-top:0">'+esc(d.word)+' <span class="mut">'+esc(d.ipa||"")+'</span></h2><div class="big" style="color:var(--b);margin-bottom:8px">'+esc(d.pl)+'</div>'+(d.pronPl?'<div class="fb correct">🗣️ Wymowa po polsku: <b>'+esc(d.pronPl)+'</b></div>':'')+'<div class="row" style="margin:10px 0"><button class="btn" data-act="sayw" data-w="'+esc(d.word)+'">🔊 Posłuchaj</button><button class="btn sec" data-act="sayw" data-w="'+esc(d.word)+'" data-slow="1">🐢 Wolniej</button></div>'+(d.examples||[]).slice(0,2).map(e=>'<div class="fb"><b>'+esc(e.en)+'</b><br><span class="mut">'+esc(e.pl)+'</span></div>').join("")+'<button class="btn full" data-act="addv" '+(have?"disabled":"")+'>'+(have?"✓ W Twoich fiszkach":"＋ Dodaj do fiszek")+'</button>';
+  return '<h2 style="margin-top:0">'+esc(d.word)+' <span class="mut">'+esc(d.ipa||"")+'</span></h2><div class="big" style="color:var(--b);margin-bottom:8px">'+esc(d.pl)+'</div>'+(d.pronPl?'<div class="fb correct">🗣️ Wymowa po polsku: <b>'+esc(d.pronPl)+'</b></div>':'')+'<div class="row" style="margin:10px 0"><button class="btn" data-act="sayw" data-w="'+esc(d.word)+'">🔊 Posłuchaj</button><button class="btn sec" data-act="sayw" data-w="'+esc(d.word)+'" data-slow="1">🐢 Wolniej</button></div>'+(d.examples||[]).slice(0,2).map(e=>'<div class="fb"><b>'+esc(e.en)+'</b><br><span class="mut">'+esc(e.pl)+'</span></div>').join("")+'<button class="btn full" data-act="addv" '+(have?"disabled":"")+'>'+(have?"✓ W Twoich fiszkach":"＋ Dodaj do fiszek")+'</button>'+(S.role==="student"&&pathOf()&&!findCW(d.word)?'<button class="btn sec full" data-act="addcw" style="margin-top:8px">🧠 Dodaj do powtórek kursu (SRS)</button>':'');
 }
 async function wordSheet(w){
   const word=String(w).replace(/[^\p{L}']/gu,"");if(!word)return;
+  const cwf=S.role==="student"?findCW(word):null;
+  if(cwf){speakText(cwf.w);S.tmp.cwOpen=cwf.id;sheet(cwordCard(cwf));return}
   speakText(word);
   sheet('<h2 style="margin-top:0">'+esc(word)+'</h2><div class="row"><button class="btn" data-act="sayw" data-w="'+esc(word)+'">🔊 Posłuchaj</button><button class="btn sec" data-act="sayw" data-w="'+esc(word)+'" data-slow="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Asystent sprawdza wymowę…</div>');
   try{let d=await lookup(word);d=await ensurePron(d);S.tmp.sheetD=d;sheet(wordCard(d))}
@@ -461,7 +463,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v12</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v13</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -470,7 +472,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v12</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v13</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -809,7 +811,7 @@ function sPath(){
   const units=(P.units||[]).map((u,ui)=>'<div class="unit"><div class="mut" style="color:#fff8e6">Jednostka '+(ui+1)+'</div><h3 style="margin:2px 0">'+esc(u.title)+'</h3><div class="mut" style="color:#fff8e6">'+esc(u.desc||"")+'</div><div class="mut" style="color:#fff8e6">Etapy: '+u.lessons.filter((x,li)=>isDone(P,ui,li)).length+' / '+u.lessons.length+'</div></div><div style="text-align:center">'+u.lessons.map((t,li)=>{
     const d=isDone(P,ui,li),isCur=cur&&cur.u===ui&&cur.l===li,state=d?"done":isCur?"cur":"lock",pr2=P.prog&&P.prog[ui+"_"+li],off=offs[k++%8];
     return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+(li+1)+'. '+esc(t)+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr2.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
-  return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+'<div class="tiles" style="margin:14px 0"><div class="tile" data-act="mistakes"><span class="em">🔁</span><b>Powtórka błędów</b><span>'+((P.mistakes||[]).length?(P.mistakes||[]).length+' do powtórki':'brak błędów')+'</span></div><div class="tile" data-act="callStart"><span class="em">📞</span><b>Rozmowa telefoniczna</b><span>około minuty z Puszkiem</span></div><div class="tile" data-act="newsStart"><span class="em">📰</span><b>Prawdziwa wiadomość</b><span>czytanie artykułu dnia</span></div></div>'+tempoChips()+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
+  return banner+'<h2>Kurs: '+lg.flag+' '+lg.n+' · poziom '+esc(pr.level||"A0")+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś: '+esc(cur.title):'Ukończyłeś wszystkie dostępne lekcje!')+'</b><div class="mut">'+done+' lekcji · '+(P.xp||0)+' XP kursu · 🔥 '+courseStreak(S.sid)+' dni</div><div class="mut">Tempo: '+({fast:"szybkie 🚀",slow:"spokojne 🐢"}[pr.pace]||"normalne")+(pr.goal?' · cel: '+esc(pr.goal):'')+'</div></div></div><button class="btn full" data-act="cchat" style="margin-top:12px">💬 Porozmawiaj z Puszkiem</button></div>'+'<div class="tiles" style="margin:14px 0"><div class="tile" data-act="srsStart"><span class="em">🧠</span><b>Powtórka słówek</b><span>'+(dueCW().length?dueCW().length+' do powtórki':'nic na dziś')+'</span></div><div class="tile" data-act="cdict"><span class="em">📚</span><b>Słownik kursu</b><span>'+myCW().length+' słów</span></div><div class="tile" data-act="mistakes"><span class="em">🔁</span><b>Powtórka błędów</b><span>'+((P.mistakes||[]).length?(P.mistakes||[]).length+' do powtórki':'brak błędów')+'</span></div><div class="tile" data-act="callStart"><span class="em">📞</span><b>Rozmowa telefoniczna</b><span>około minuty z Puszkiem</span></div><div class="tile" data-act="newsStart"><span class="em">📰</span><b>Prawdziwa wiadomość</b><span>czytanie artykułu dnia</span></div></div>'+tempoChips()+units+'<div class="mut" style="text-align:center;margin-top:18px">Puszek dokłada kolejne lekcje na bieżąco, dopasowując je do Twoich wyników.</div><button class="btn danger full" data-act="pathReset" style="margin-top:14px">Zacznij kurs od nowa</button>';
 }
 function sCChat(){
   const P=pathOf();if(!P)return'<div class="card mut">Najpierw rozpocznij kurs.</div>';
@@ -881,10 +883,10 @@ async function genLesson(P,u,l){
   const learned=(P.learned||[]).slice(-45).join(", ");
   const pace=pr.pace==="fast"?"szybkie — uczeń radzi sobie świetnie, podnieś trudność":pr.pace==="slow"?"wolne — uczeń ma trudności, tłumacz prościej i więcej powtarzaj":"normalne";
   const early=(un.syl!=null&&un.syl<2)?"To najwcześniejsza część kursu: zakładaj, że uczeń nie zna NIC — wyjaśnij też podstawowe pojęcia (alfabet, wymowa, rodzajnik, osoba, czas) prostym językiem i na przykładach. ":"";
-  const o=await ai("Jesteś doświadczonym lektorem "+lg.g+" i piszesz lekcję do kursu OD ZERA dla Polaka, ułożonego jak dobry podręcznik: program zgodny z poziomami CEFR i typowym układem podręczników do nauki "+lg.g+" (jednostka tematyczna + zagadnienie gramatyczne, 12 etapów jednostki z dużym utrwalaniem materiału jak w Duolingo). Poziom ucznia: "+(pr.level||"A0")+". Cel: "+(pr.goal||"ogólny")+". Uwagi o uczniu: "+(pr.notes||"brak")+". Tempo: "+pace+". Jednostka: \""+un.title+"\""+(un.grammar?" (zagadnienie gramatyczne: "+un.grammar+")":"")+". Etap "+(l+1)+" z "+un.lessons.length+": \""+title+"\". "+(ROLE_TXT[role]||"")+" "+early+"Ostatnie wyniki w kursie: "+(recent||"to początek kursu")+". Słowa już poznane w kursie (wykorzystuj je i powtarzaj): "+(learned||"brak")+". WAŻNE: opieraj się wyłącznie na materiale tego kursu, nie na piosenkach ani zadaniach spoza kursu. "+(test||role.includes("drill")||role==="mix"||role==="sentences"||role==="translate"||role==="listening"||role==="speaking"?"Nie wprowadzaj nowych słów — utrwalaj poznane. ":"Wprowadź maksymalnie 5-6 NOWYCH słów, resztę buduj z już poznanych. ")+QUALITY+"BARDZO OBFICIE tłumacz i wyjaśniaj, tak jakby uczeń nie znał niczego: każde słowo, każdy przykład i każde zdanie ma tłumaczenie na polski i wymowę zapisaną polskimi literami (pron). Liczba kart teach: "+cfg.tc+(cfg.tc>=3?" — (1) 'Nowe słowa' lub 'Powtórka' ze słowami i wymową; (2) 'Jak to działa' — wyjaśnienie zasady, gramatyki albo wymowy po polsku, 8-12 zdań, prosto, z porównaniem do polskiego i typowymi błędami Polaków, plus 3 przykłady; (3) 'W praktyce' — 4 przykładowe zdania lub mini-dialog z tłumaczeniem.":" — jedna karta 'Przypomnienie' z krótkim, ale konkretnym wyjaśnieniem po polsku (4-6 zdań), słowami i 3 przykładami.")+" Każdy przykład: t = zdanie w języku "+lg.n+", pl = tłumaczenie, pron = wymowa polskimi literami. Ćwiczenia: "+cfg.ex+", ułożone od łatwych do trudniejszych. Polecenia (prompt) po polsku, odpowiedzi (answer) w języku "+lg.n+"; w ćwiczeniach tiles dodaj 2-3 mylące słowa, w match 4 pary (a = słowo w "+lg.n+", b = polskie), w listen i speak answer = krótkie zdanie. Każde ćwiczenie ma: explanation = 2-3 zdania po polsku (dlaczego ta odpowiedź, jaka zasada, typowy błąd) oraz tr = pełne tłumaczenie poprawnej odpowiedzi na polski. Dodatkowo pole video: query_pl = fraza do wyszukiwarki YouTube PO POLSKU (np. 'hiszpański dla początkujących — powitania'), która znajdzie krótki film po polsku uczący tego zagadnienia języka "+lg.n+", query_en = ta sama fraza po angielsku (awaryjnie, gdy nie będzie polskiego filmu), watch = 2-3 punkty po polsku, na co zwrócić uwagę podczas oglądania. Zwróć JSON: {\"teach\":[{\"title\":\"\",\"body\":\"\",\"examples\":[{\"t\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\"}]}],\"video\":{\"query_pl\":\"\",\"query_en\":\"\",\"watch\":[\"\"]},\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"}]}");
+  const o=await ai("Jesteś doświadczonym lektorem "+lg.g+" i piszesz lekcję do kursu OD ZERA dla Polaka, ułożonego jak dobry podręcznik: program zgodny z poziomami CEFR i typowym układem podręczników do nauki "+lg.g+" (jednostka tematyczna + zagadnienie gramatyczne, 12 etapów jednostki z dużym utrwalaniem materiału jak w Duolingo). Poziom ucznia: "+(pr.level||"A0")+". Cel: "+(pr.goal||"ogólny")+". Uwagi o uczniu: "+(pr.notes||"brak")+". Tempo: "+pace+". Jednostka: \""+un.title+"\""+(un.grammar?" (zagadnienie gramatyczne: "+un.grammar+")":"")+". Etap "+(l+1)+" z "+un.lessons.length+": \""+title+"\". "+(ROLE_TXT[role]||"")+" "+early+"Ostatnie wyniki w kursie: "+(recent||"to początek kursu")+". Słowa już poznane w kursie (wykorzystuj je i powtarzaj): "+(learned||"brak")+". WAŻNE: opieraj się wyłącznie na materiale tego kursu, nie na piosenkach ani zadaniach spoza kursu. "+(test||role.includes("drill")||role==="mix"||role==="sentences"||role==="translate"||role==="listening"||role==="speaking"?"Nie wprowadzaj nowych słów — utrwalaj poznane. ":"Wprowadź maksymalnie 5-6 NOWYCH słów, resztę buduj z już poznanych. ")+QUALITY+"BARDZO OBFICIE tłumacz i wyjaśniaj, tak jakby uczeń nie znał niczego: każde słowo, każdy przykład i każde zdanie ma tłumaczenie na polski i wymowę zapisaną polskimi literami (pron). Liczba kart teach: "+cfg.tc+(cfg.tc>=3?" — (1) 'Nowe słowa' lub 'Powtórka' ze słowami i wymową; (2) 'Jak to działa' — wyjaśnienie zasady, gramatyki albo wymowy po polsku, 8-12 zdań, prosto, z porównaniem do polskiego i typowymi błędami Polaków, plus 3 przykłady; (3) 'W praktyce' — 4 przykładowe zdania lub mini-dialog z tłumaczeniem.":" — jedna karta 'Przypomnienie' z krótkim, ale konkretnym wyjaśnieniem po polsku (4-6 zdań), słowami i 3 przykładami.")+" Każde słowo w words ma też: g = rodzaj gramatyczny (dla rzeczowników: rodzaj męski/żeński/nijaki wraz z rodzajnikiem, np. 'rodzaj żeński, la casa'; dla pozostałych słów: część mowy po polsku), ex = naturalne, poprawne gramatycznie zdanie przykładowe z tym słowem, ex_pl = jego tłumaczenie, ctx = kontekst użycia po polsku (1 zdanie: kiedy i w jakiej sytuacji; rejestr formalny lub potoczny). Każdy przykład: t = zdanie w języku "+lg.n+", pl = tłumaczenie, pron = wymowa polskimi literami. Ćwiczenia: "+cfg.ex+", ułożone od łatwych do trudniejszych. Polecenia (prompt) po polsku, odpowiedzi (answer) w języku "+lg.n+"; w ćwiczeniach tiles dodaj 2-3 mylące słowa, w match 4 pary (a = słowo w "+lg.n+", b = polskie), w listen i speak answer = krótkie zdanie. Każde ćwiczenie ma: explanation = 2-3 zdania po polsku (dlaczego ta odpowiedź, jaka zasada, typowy błąd) oraz tr = pełne tłumaczenie poprawnej odpowiedzi na polski. Dodatkowo pole video: query_pl = fraza do wyszukiwarki YouTube PO POLSKU (np. 'hiszpański dla początkujących — powitania'), która znajdzie krótki film po polsku uczący tego zagadnienia języka "+lg.n+", query_en = ta sama fraza po angielsku (awaryjnie, gdy nie będzie polskiego filmu), watch = 2-3 punkty po polsku, na co zwrócić uwagę podczas oglądania. Zwróć JSON: {\"teach\":[{\"title\":\"\",\"body\":\"\",\"examples\":[{\"t\":\"\",\"pl\":\"\",\"pron\":\"\"}],\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\",\"g\":\"\",\"ex\":\"\",\"ex_pl\":\"\",\"ctx\":\"\"}]}],\"video\":{\"query_pl\":\"\",\"query_en\":\"\",\"watch\":[\"\"]},\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\",\"tr\":\"\"}]}");
   let ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
   if(ex.length<6)throw new Error("AI przygotowało za mało ćwiczeń. Spróbuj jeszcze raz.");
-  const teach=(o.teach||[]).filter(c=>c&&c.title).map(c=>({title:String(c.title),body:String(c.body||""),examples:(c.examples||[]).filter(e=>e&&e.t).map(e=>({t:String(e.t),pl:String(e.pl||""),pron:String(e.pron||"")})).slice(0,8),words:(c.words||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||"")})).slice(0,8)})).slice(0,4);
+  const teach=(o.teach||[]).filter(c=>c&&c.title).map(c=>({title:String(c.title),body:String(c.body||""),examples:(c.examples||[]).filter(e=>e&&e.t).map(e=>({t:String(e.t),pl:String(e.pl||""),pron:String(e.pron||"")})).slice(0,8),words:(c.words||[]).filter(w=>w&&w.w).map(w=>({w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||""),g:String(w.g||""),ex:String(w.ex||""),ex_pl:String(w.ex_pl||""),ctx:String(w.ctx||"")})).slice(0,8)})).slice(0,4);
   if(!teach.length)throw new Error("AI nie przygotowało wyjaśnień. Spróbuj jeszcze raz.");
   ex=await reviewExercises(lg,pr.level||"A0",ex,teach);
   if(ex.length<6)throw new Error("Po sprawdzeniu poprawności zostało za mało ćwiczeń. Spróbuj ponownie.");
@@ -916,7 +918,7 @@ async function openLesson(u,l){
     render(true);
   }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
 }
-const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?(c.tap?'<div style="font-size:17px;line-height:1.8">'+wordsHtml(c.body)+'</div><div class="row nw" style="margin-top:10px"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'">🔊 Przeczytaj na głos</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'" data-slow="1">🐢</button></div><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć tłumaczenie.</div>':'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>'):'')+(c.link?'<div style="margin-top:10px"><a style="color:var(--b)" target="_blank" rel="noopener" href="'+esc(c.link.url)+'">'+esc(c.link.label)+'</a></div>':'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
+const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?(c.tap?'<div style="font-size:17px;line-height:1.8">'+wordsHtml(c.body)+'</div><div class="row nw" style="margin-top:10px"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'">🔊 Przeczytaj na głos</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'" data-slow="1">🐢</button></div><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć tłumaczenie.</div>':'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>'):'')+(c.link?'<div style="margin-top:10px"><a style="color:var(--b)" target="_blank" rel="noopener" href="'+esc(c.link.url)+'">'+esc(c.link.label)+'</a></div>':'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+(w.g?'<div class="mut">'+esc(w.g)+'</div>':'')+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
 function startLesson(){
   const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);
 }
@@ -1006,6 +1008,7 @@ async function finishLesson(){
   const learned=[...new Set([...(P.learned||[]),...(L.learn||[])])].slice(-80);
   try{
     await updateDoc(doc(db,"paths",P.id),{["prog."+L.u+"_"+L.l]:{done:true,stars:Math.max(prev.stars||0,stars),at:Date.now()},xp:increment(xp),recent,learned,"profile.pace":pace,mistakes:(()=>{const m=new Map();[...(P.mistakes||[]),...(L.wrongEx||[])].forEach(e=>m.set(mkey(e),e));return [...m.values()].slice(-40)})()});
+    try{await addCWords((L.teach||[]).flatMap(c=>c.words||[]),L.title)}catch(e){}
     await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: "+L.title,lang:myCode(),difficulty:3,seconds:secs,hints:0,results:L.log.map(r=>({...r,explanation:"",category:""})),errors:L.log.length-ok,total:n,score:ok*10,maxScore:n*10,stars:stars+2>5?5:stars+2,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
     const remaining=nodesOf(P).filter(x=>!isDone(P,x.u,x.l)&&!(x.u===L.u&&x.l===L.l)).length;
     if(remaining<=2){toast("Puszek układa kolejne lekcje… 🐓");await extendPath({...P,recent,learned,profile:{...(P.profile||{}),pace},prog:{...(P.prog||{}),[L.u+"_"+L.l]:{done:true}}})}
@@ -1146,6 +1149,7 @@ async function finishSide(){
   if(L.side==="news")upd.learned=[...new Set([...(P.learned||[]),...(L.learn||[])])].slice(-80);
   try{
     await updateDoc(doc(db,"paths",P.id),upd);
+    if(L.side==="news")try{await addCWords((L.teach||[]).flatMap(c=>c.words||[]),L.title)}catch(e){}
     await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: "+(L.side==="review"?"Powtórka błędów":L.title),lang:myCode(),difficulty:3,seconds:secs,hints:0,results:L.log.map(r=>({...r,explanation:"",category:""})),errors:L.log.length-ok,total:n,score:ok*10,maxScore:n*10,stars:stars+2>5?5:stars+2,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
   }catch(e){S.err=e.message}
 }
@@ -1280,6 +1284,154 @@ function callView(){
   return'<div class="lw"><div class="row c nw" style="margin-bottom:14px"><div style="flex:3"><b>📞 '+esc(C.caller)+'</b><div class="mut">'+esc(C.scenario)+'</div></div><div class="timer" style="flex:none">⏱ <span id="ct">'+mmss(Math.floor((Date.now()-C.t0)/1000))+'</span></div></div><div class="card glow" style="text-align:center">'+mascotHtml(busy?"normal":"talk",90)+(C.subs&&last?'<div style="font-size:19px;line-height:1.6;margin-top:10px">'+wordsHtml(last.text)+'</div><div class="mut">'+esc(last.pl||"")+'</div>':'<div class="mut" style="margin-top:10px">🎧 Słuchaj uważnie i odpowiedz. Napisy możesz włączyć, jeśli się zgubisz.</div>')+'<div class="row nw" style="margin-top:12px"><button class="btn sec sm" data-act="callReplay">🔊 Powtórz</button><button class="btn sec sm" data-act="callReplay" data-id="1">🐢 Wolniej</button><button class="btn sec sm" data-act="callSubs">'+(C.subs?"🙈 Ukryj napisy":"📝 Napisy")+'</button></div></div>'+(prevMe?'<div class="mut" style="text-align:center">Twoja ostatnia odpowiedź: „'+esc(prevMe.text)+'” · '+prevMe.score+'%'+(prevMe.fix?'<br><span style="color:#fde68a">'+esc(prevMe.fix)+'</span>':'')+'</div>':'')+'</div><div class="lbot">'+(busy?'<button class="btn full" disabled>Rozmówca odpowiada…</button>':(C.typed?'<div class="row nw"><textarea id="ctext" style="min-height:48px;height:48px;flex:4;margin:0" autocapitalize="off" placeholder="Wpisz odpowiedź..."></textarea><button class="btn" data-act="callSend" style="flex:none">Wyślij</button></div>':micBtn("call",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="callType">✍️ Wpisz zamiast mówić</button></div>'))+'<button class="btn danger full" data-act="callEnd" style="margin-top:10px">📵 Rozłącz</button></div>';
 }
 
+
+const LAD=[10/1440,0.25,1,3,7,14,30,60,120,240];
+const BOXN=["Nowe","Uczę się","Uczę się","Utrwalam","Utrwalam","Dobrze znam","Dobrze znam","Opanowane","Opanowane","Opanowane"];
+const KINDS=["w2p","p2w","listen","type","listen","type","type","type","type","type"];
+const ARTS=/^(el|la|los|las|un|una|unos|unas|der|die|das|ein|eine|le|les|l'|une|il|lo|gli|uno|o|os|as|um|uma|the|an|to)\s+/i;
+const stripArt=w=>String(w).trim().replace(ARTS,"");
+const altNoArt=w=>{const x=stripArt(w);return x&&x!==String(w).trim()?[x]:[]};
+const myCW=()=>S.cwords.filter(c=>c.studentId===S.sid&&(c.lang||"en")===myCode());
+const dueCW=()=>myCW().filter(c=>(c.due||0)<=Date.now()).sort((a,b)=>(a.due||0)-(b.due||0));
+const cwById=id=>S.cwords.find(c=>c.id===id);
+const findCW=w=>{const k=norm(String(w).replace(/[^\p{L}' ]/gu," ").trim());if(!k)return null;return myCW().find(c=>norm(c.w)===k||norm(stripArt(c.w))===k)||null};
+const relTime=ms=>{const m=Math.round(ms/60000);if(m<=1)return"teraz";if(m<60)return"za "+m+" min";const h=Math.round(m/60);if(h<24)return"za "+h+" godz.";return"za "+Math.round(h/24)+" dni"};
+async function addCWords(words,src){
+  const have=new Set(myCW().map(c=>norm(c.w)));let n=0;
+  for(const w of words){
+    if(!w||!w.w)continue;const k=norm(w.w);if(have.has(k))continue;have.add(k);
+    await setDoc(doc(db,"cwords",S.sid+"_"+myCode()+"_"+wid(w.w)),{studentId:S.sid,lang:myCode(),w:String(w.w),pl:String(w.pl||""),pron:String(w.pron||""),g:String(w.g||""),ex:String(w.ex||""),ex_pl:String(w.ex_pl||""),ctx:String(w.ctx||""),fav:false,box:0,due:w.due||Date.now()+4*3600e3,reps:0,lapses:0,src:src||"",enriched:!!(w.ex||w.ctx),createdAt:Date.now()});n++;
+  }
+  return n;
+}
+async function seedCW(){
+  const P=pathOf();if(!P||myCW().length||!(P.learned||[]).length)return;
+  try{await addCWords(P.learned.slice(-60).map(w=>({w,pl:"",due:Date.now()})),"dotychczasowe lekcje")}catch(e){}
+}
+async function enrichCW(list){
+  const need=list.filter(c=>!c.enriched).slice(0,10);if(!need.length)return;
+  try{
+    const lg=myLang();
+    const o=await ai("Dla każdego słowa lub zwrotu z języka "+lg.n+" (uczeń to Polak) uzupełnij: pl = poprawne tłumaczenie na polski, pron = wymowa zapisana polskimi literami, g = rodzaj gramatyczny (dla rzeczowników: rodzaj męski/żeński/nijaki wraz z rodzajnikiem, np. 'rodzaj żeński, la casa'; dla pozostałych słów: część mowy po polsku), ex = naturalne, poprawne gramatycznie zdanie przykładowe w języku "+lg.n+", ex_pl = tłumaczenie tego zdania, ctx = kontekst użycia po polsku (1 zdanie: kiedy i w jakiej sytuacji się go używa; rejestr formalny lub potoczny). Słowa: "+JSON.stringify(need.map(c=>({w:c.w,pl:c.pl})))+". Zwróć JSON: {\"words\":[{\"w\":\"\",\"pl\":\"\",\"pron\":\"\",\"g\":\"\",\"ex\":\"\",\"ex_pl\":\"\",\"ctx\":\"\"}]}");
+    for(const r of (o.words||[])){
+      const c=need.find(x=>norm(x.w)===norm(r.w));if(!c)continue;
+      const upd={enriched:true,pl:c.pl||String(r.pl||""),pron:c.pron||String(r.pron||""),g:c.g||String(r.g||""),ex:c.ex||String(r.ex||""),ex_pl:c.ex_pl||String(r.ex_pl||""),ctx:c.ctx||String(r.ctx||"")};
+      Object.assign(c,upd);await updateDoc(doc(db,"cwords",c.id),upd);
+    }
+  }catch(e){}
+}
+function srsApply(c,res){
+  const now=Date.now(),upd={reps:(c.reps||0)+1,last:now};
+  if(res==="bad"){upd.lapses=(c.lapses||0)+1;upd.box=Math.max(0,(c.box||0)-2);upd.due=now+10*60000}
+  else if(res==="typo"){upd.box=c.box||0;upd.due=now+LAD[Math.max(1,c.box||0)]*864e5}
+  else{upd.box=Math.min(LAD.length-1,(c.box||0)+1);upd.due=now+LAD[upd.box]*864e5}
+  Object.assign(c,upd);return upd;
+}
+function cwInfoHtml(c){
+  return '<div class="big" style="margin:0 0 4px">'+esc(c.w)+(c.g?' <span class="chip">'+esc(c.g)+'</span>':'')+'</div><div style="color:var(--b);font-size:20px;font-weight:700">'+esc(c.pl||"…")+'</div>'+(c.pron?'<div class="mut">🗣️ '+esc(c.pron)+'</div>':'')+'<div class="row nw" style="margin:10px 0"><button class="btn sm" data-act="sayw" data-w="'+esc(c.w)+'">🔊 Posłuchaj</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.w)+'" data-slow="1">🐢 Wolniej</button></div>'+(c.ex?'<div class="fb correct"><div style="font-size:16px;line-height:1.6">'+wordsHtml(c.ex)+'</div><div class="mut">'+esc(c.ex_pl||"")+'</div></div>':'')+(c.ctx?'<div class="mut" style="margin:8px 0">💬 Kontekst: '+esc(c.ctx)+'</div>':'');
+}
+function cwordCard(c){
+  return cwInfoHtml(c)+'<div class="mut" style="margin:8px 0">Poziom: <b>'+BOXN[Math.min(c.box||0,9)]+'</b> · następna powtórka: <b>'+relTime((c.due||0)-Date.now())+'</b> · powtórzeń: '+(c.reps||0)+'</div><div class="row"><button class="chip '+(c.fav?"on":"")+'" data-act="cwFav" data-id="'+c.id+'">'+(c.fav?"★ Ulubione":"☆ Dodaj do ulubionych")+'</button><button class="chip" data-act="cwDel" data-id="'+c.id+'">🗑️ Usuń ze słownika</button></div>';
+}
+function srsMakeCard(c,pool){
+  let kind=KINDS[Math.min(c.box||0,9)];
+  const others=pool.filter(x=>x.id!==c.id);
+  if(kind==="w2p"||kind==="p2w"){
+    const key=kind==="w2p"?"pl":"w",good=kind==="w2p"?c.pl:c.w;
+    const ds=[...new Set(shuffle(others.map(x=>x[key]).filter(x=>x&&norm(x)!==norm(good))))].slice(0,3);
+    if(!good||ds.length<3)kind="flip";
+    else{const opts=shuffle([good,...ds]);return{cid:c.id,kind,opts,ci:opts.indexOf(good)}}
+  }
+  return{cid:c.id,kind};
+}
+async function startSrs(mode){
+  const P=pathOf();if(!P)return;
+  await seedCW();
+  let list=mode==="fav"?myCW().filter(c=>c.fav):dueCW();
+  if(!list.length){toast(mode==="fav"?"Nie masz jeszcze ulubionych słów ☆":"Nic do powtórki — wróć później 🎉");return}
+  list=list.slice(0,mode==="fav"?15:12);
+  S.page="srs";S.srs={phase:"loading",mode};render(true);
+  await enrichCW(list);
+  const pool=myCW();
+  S.srs={phase:"run",mode,cards:shuffle(list).map(c=>srsMakeCard(c,pool)),i:0,log:[],t0:Date.now(),st:{pick:-1},checked:false,res:null,flip:false};
+  render(true);srsAutoSay();
+}
+function srsAutoSay(){const R=S.srs;if(!R||R.phase!=="run")return;const k=R.cards[R.i];if(!k)return;const c=cwById(k.cid);if(c&&(k.kind==="w2p"||k.kind==="listen"||k.kind==="flip"))speakText(c.w)}
+function srsGradeNow(res){
+  const R=S.srs,k=R.cards[R.i],c=cwById(k.cid);
+  R.log.push({id:c.id,w:c.w,res});
+  if(!k.retry&&R.mode!=="fav"){const upd=srsApply(c,res);updateDoc(doc(db,"cwords",c.id),upd).catch(()=>{})}
+  if(res==="bad"&&!k.retry)R.cards.push({...k,retry:true});
+}
+function srsCheck(){
+  const R=S.srs,k=R.cards[R.i],c=cwById(k.cid);let res,given="";
+  if(k.kind==="w2p"||k.kind==="p2w"){if(R.st.pick<0){toast("Wybierz odpowiedź");return}given=k.opts[R.st.pick];res=R.st.pick===k.ci?"good":"bad";R.res={ok:res==="good",given}}
+  else{
+    const val=($("#sin").value||"").trim();if(!val){toast("Wpisz odpowiedź");return}
+    const r=evalEx({type:"type",answer:c.w,alt:altNoArt(c.w)},{},val);res=!r.ok?"bad":r.typo?"typo":"good";R.res={ok:r.ok,typo:r.typo,given:val,note:r.note||""};R.st.val=val;
+  }
+  R.checked=true;srsGradeNow(res);sfx(res==="bad"?"bad":"ok");render(true);
+}
+function srsKnow(ok){const R=S.srs;R.res={ok};R.checked=true;srsGradeNow(ok?"good":"bad");sfx(ok?"ok":"bad");render(true)}
+async function srsNext(){
+  const R=S.srs;R.i++;R.checked=false;R.res=null;R.flip=false;R.st={pick:-1};
+  if(R.i>=R.cards.length)return finishSrs();
+  render(true);srsAutoSay();
+}
+async function finishSrs(){
+  const R=S.srs,P=pathOf(),first=R.log.filter(x=>true),ok=R.log.filter(x=>x.res!=="bad").length,secs=Math.round((Date.now()-R.t0)/1000);
+  const next=myCW().map(c=>c.due||0).filter(d=>d>Date.now()).sort((a,b)=>a-b)[0];
+  R.phase="end";R.ok=ok;R.n=R.log.length;R.secs=secs;R.next=next?relTime(next-Date.now()):"";R.left=dueCW().length;sfx("win");render(true);
+  try{
+    await updateDoc(doc(db,"paths",P.id),{xp:increment(ok)});
+    await addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"path",taskId:"adhoc:path",title:"Kurs: Powtórka słówek (SRS)",lang:myCode(),difficulty:3,seconds:secs,hints:0,results:R.log.map(x=>({id:x.id,answer:x.w,given:x.res==="bad"?"(błąd)":x.w,status:x.res==="bad"?"wrong":"correct",explanation:"",category:"słownictwo"})),errors:R.n-ok,total:R.n,score:ok*10,maxScore:R.n*10,stars:ok===R.n?5:ok/R.n>=0.8?4:ok/R.n>=0.6?3:2,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()});
+  }catch(e){}
+}
+function srsView(){
+  const R=S.srs;
+  if(R.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:80px">'+mascotHtml("talk",120)+'<h3>Puszek przygotowuje powtórkę…</h3></div>';
+  if(R.phase==="end")return'<div class="lw" style="text-align:center;padding-top:30px">'+mascotHtml("happy",120)+'<h1>Powtórka zakończona!</h1><div class="stats"><div class="stat"><b>'+R.ok+'/'+R.n+'</b><span>poprawnie</span></div><div class="stat"><b>'+mmss(R.secs)+'</b><span>czas</span></div><div class="stat"><b>+'+R.ok+'</b><span>XP kursu</span></div></div><div class="mut">'+(R.next?'Kolejne słówka wrócą '+R.next+'. ':'')+(R.left?'Do powtórki zostało jeszcze: <b>'+R.left+'</b>.':'Na dziś wszystko powtórzone 🎉')+'</div></div><div class="lbot ok">'+(R.left&&R.mode!=="fav"?'<button class="btn sec full" data-act="srsStart" style="margin-bottom:8px">Powtórz kolejne</button>':'')+'<button class="btn full" data-act="srsClose">Wróć do kursu</button></div>';
+  const k=R.cards[R.i],c=cwById(k.cid);
+  if(!c)return'<div class="lw"><div class="mut">Brak słowa.</div></div><div class="lbot"><button class="btn full" data-act="srsNext">Dalej</button></div>';
+  const head='<div class="lh"><button class="btn sec sm" data-act="srsClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*R.i/R.cards.length)+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div>';
+  const chk=R.checked,rs=R.res||{},st=R.st;
+  const sayRow='<div class="row nw" style="margin:8px 0;justify-content:center"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.w)+'">🔊</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.w)+'" data-slow="1">🐢</button></div>';
+  let body="",bar="";
+  const tag=k.retry?'<div class="mut" style="text-align:center">Jeszcze raz — to słówko wraca 🔁</div>':'';
+  if(k.kind==="w2p"||k.kind==="p2w"){
+    body=tag+'<div class="mut">'+(k.kind==="w2p"?"Co to znaczy?":"Jak to będzie w języku obcym?")+'</div><div class="big" style="font-size:26px;margin:6px 0">'+esc(k.kind==="w2p"?c.w:c.pl)+'</div>'+(k.kind==="w2p"?sayRow:'')+k.opts.map((o,i)=>'<button class="opt '+(st.pick===i?"sel ":"")+(chk&&i===k.ci?"good ":"")+(chk&&st.pick===i&&i!==k.ci?"badx":"")+'" data-act="srsPick" data-id="'+i+'" '+(chk?"disabled":"")+'>'+esc(o)+'</button>').join("");
+    if(!chk)bar='<div class="lbot"><button class="btn full" data-act="srsCheck">Sprawdź</button></div>';
+  }else if(k.kind==="listen"||k.kind==="type"){
+    body=tag+(k.kind==="listen"?'<div style="text-align:center">'+mascotHtml("talk",80)+'<div class="mut">Wpisz słowo, które słyszysz</div>'+sayRow+'</div>':'<div class="mut">Jak to będzie w języku obcym?</div><div class="big" style="font-size:26px;margin:6px 0 14px">'+esc(c.pl)+'</div>')+'<textarea id="sin" '+(chk?"disabled":"")+' style="min-height:70px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?(st.val||""):"")+'</textarea>';
+    if(!chk)bar='<div class="lbot"><button class="btn full" data-act="srsCheck">Sprawdź</button></div>';
+  }else{
+    body=tag+'<div class="mut">Czy pamiętasz to słowo?</div><div class="big" style="font-size:26px;margin:6px 0">'+esc(c.w)+'</div>'+sayRow+(R.flip||chk?'<div class="card">'+cwInfoHtml(c)+'</div>':'');
+    if(!chk)bar=R.flip?'<div class="lbot"><div class="row nw"><button class="btn danger" data-act="srsKnow" data-id="0">Nie znałem</button><button class="btn" data-act="srsKnow" data-id="1">Znałem</button></div></div>':'<div class="lbot"><button class="btn full" data-act="srsFlip">Pokaż odpowiedź</button></div>';
+  }
+  if(chk){
+    const ok=rs.ok;
+    body+=(k.kind==="flip"?"":'<div class="card" style="margin-top:12px">'+cwInfoHtml(c)+'</div>');
+    bar='<div class="lbot '+(ok?"ok":"no")+'"><div class="row c nw"><div style="flex:none">'+rooster(ok?"happy":"sad",50)+'</div><div style="flex:3"><div style="font-weight:800;font-size:18px">'+(ok?(rs.typo?"Zaliczone, ale jest literówka ✏️":"Świetnie!"):"Prawidłowo: "+esc(c.w))+'</div>'+(rs.note?'<div class="mut">'+esc(rs.note.replace(" Dodałem to zdanie do Powtórki błędów.",""))+'</div>':'')+'<div class="mut">'+(ok?(rs.typo?"Odstęp powtórki nie wydłuża się.":"Odstęp do kolejnej powtórki się wydłuża ↗"):"Słówko wróci szybciej ↩")+'</div></div></div><div class="row nw" style="margin-top:8px"><button class="chip '+(c.fav?"on":"")+'" data-act="cwFav" data-id="'+c.id+'" style="flex:none">'+(c.fav?"★":"☆")+'</button><button class="btn" data-act="srsNext">Dalej</button></div></div>';
+  }
+  return'<div class="lw">'+head+body+'</div>'+bar;
+}
+function cdListHtml(){
+  const f=S.tmp.cdf||"all",q=norm(S.tmp.cdq||"");
+  const list=myCW().filter(c=>(f==="all"||(f==="fav"&&c.fav)||(f==="due"&&(c.due||0)<=Date.now()))&&(!q||norm(c.w).includes(q)||norm(c.pl||"").includes(q))).sort((a,b)=>String(a.w).localeCompare(String(b.w)));
+  if(!list.length)return'<div class="mut" style="text-align:center;margin-top:20px">Brak słów. Słówka pojawiają się tu po ukończeniu lekcji.</div>';
+  return list.map(c=>{const dots=Math.min(5,Math.ceil((c.box||0)/2));return'<div class="task" data-act="cwOpen" data-id="'+c.id+'"><div class="tb"><b>'+esc(c.w)+'</b>'+(c.g?' <span class="mut">· '+esc(c.g)+'</span>':'')+'<div class="mut">'+esc(c.pl||"…")+'</div><div class="mut" style="letter-spacing:2px">'+"●".repeat(dots)+"○".repeat(5-dots)+' '+((c.due||0)<=Date.now()?"· do powtórki":"· "+relTime((c.due||0)-Date.now()))+'</div></div><button class="chip '+(c.fav?"on":"")+'" data-act="cwFav" data-id="'+c.id+'" style="flex:none">'+(c.fav?"★":"☆")+'</button></div>'}).join("");
+}
+function cdictView(){
+  const f=S.tmp.cdf||"all",all=myCW();
+  return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="cdictBack">← Kurs</button><h3 style="margin:0;flex:1;text-align:center">📚 Słownik kursu ('+all.length+')</h3></div><div class="chips"><button class="chip '+(f==="all"?"on":"")+'" data-act="cdictFilter" data-id="all">Wszystkie</button><button class="chip '+(f==="fav"?"on":"")+'" data-act="cdictFilter" data-id="fav">★ Ulubione ('+all.filter(c=>c.fav).length+')</button><button class="chip '+(f==="due"?"on":"")+'" data-act="cdictFilter" data-id="due">Do powtórki ('+dueCW().length+')</button></div><input id="cdq" placeholder="Szukaj słowa lub tłumaczenia…" value="'+esc(S.tmp.cdq||"")+'" oninput="window.cdSearch(this.value)" style="margin:10px 0"><div id="cdlist">'+cdListHtml()+'</div>'+(all.some(c=>c.fav)?'<button class="btn sec full" data-act="srsFavStart" style="margin-top:12px">★ Ćwicz ulubione</button>':'')+'</div>';
+}
+window.cdSearch=v=>{S.tmp.cdq=v;const e=$("#cdlist");if(e)e.innerHTML=cdListHtml()};
+async function toggleFav(id){
+  const c=cwById(id);if(!c)return;c.fav=!c.fav;
+  try{await updateDoc(doc(db,"cwords",id),{fav:c.fav})}catch(e){}
+  if($("#sheet").classList&&$("#sheet").classList.contains&&$("#sheet").classList.contains("on")&&S.tmp.cwOpen===id)sheet(cwordCard(c));
+  render(true);
+}
 const autoCfg=()=>S.auto||{};
 const lvlDiff=l=>({A0:1,A1:2,A2:3,B1:4,B2:5}[l]||2);
 const dayPlus=(n,base)=>{const d=new Date((base||today())+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
@@ -1524,7 +1676,7 @@ async function createTask(){
 
 function render(force){
   if(!force){
-    if((S.page==="play"||S.page==="lesson"||S.page==="call")&&S.role==="student")return;
+    if((S.page==="play"||S.page==="lesson"||S.page==="call"||S.page==="srs"||S.page==="cdict")&&S.role==="student")return;
     const a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("#app").contains(a))return;
   }
@@ -1534,6 +1686,8 @@ function render(force){
   if(S.role==="student"&&!me()){app.innerHTML=vPicker();return}
   if(S.role==="student"&&S.page==="lesson"&&S.les){app.innerHTML=lessonView();if(S.les.phase==="run"&&!S.les.checked&&/type|listen/.test(S.les.queue[S.les.i].type))setTimeout(()=>{const i=$("#lin");if(i&&S.les.queue[S.les.i].type==="type")i.focus()},60);if(S.les.phase==="video"&&S.les.video&&S.les.video.id)startLessonVideo();return}
   if(S.role==="student"&&S.page==="call"&&S.call){app.innerHTML=callView();return}
+  if(S.role==="student"&&S.page==="srs"&&S.srs){app.innerHTML=srsView();return}
+  if(S.role==="student"&&S.page==="cdict"){app.innerHTML=cdictView();return}
   if(S.role==="student"&&S.page==="play"&&S.play){app.innerHTML=top()+pView();startPlay();return}
   app.innerHTML=top()+(S.role==="teacher"?tView():sView())+navBar();
   if(S.role==="teacher"&&S.auto&&S.auto.enabled&&!S.tmp.autoTried&&S.students.length){S.tmp.autoTried=true;setTimeout(()=>autoSongs(false),1500)}
@@ -1676,6 +1830,21 @@ document.addEventListener("click",async e=>{
         else{L.hearts--;L.mistakes++;noteWrong(ex);st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
         render(true);break}
       case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";sfx("fail");render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
+      case"srsStart":await startSrs("due");break;
+      case"srsFavStart":await startSrs("fav");break;
+      case"srsClose":S.page="path";S.srs=null;render(true);break;
+      case"srsPick":S.srs.st.pick=Number(id);render(true);break;
+      case"srsCheck":srsCheck();break;
+      case"srsFlip":S.srs.flip=true;render(true);break;
+      case"srsKnow":srsKnow(id==="1");break;
+      case"srsNext":await srsNext();break;
+      case"cdict":S.tmp.cdf="all";S.tmp.cdq="";await seedCW();S.page="cdict";render(true);enrichCW(myCW()).then(()=>{if(S.page==="cdict")render(true)});break;
+      case"cdictBack":S.page="path";render(true);break;
+      case"cdictFilter":S.tmp.cdf=id;render(true);break;
+      case"cwOpen":{const c=cwById(id);if(c){S.tmp.cwOpen=id;sheet(cwordCard(c))}break}
+      case"cwFav":await toggleFav(id);break;
+      case"cwDel":if(confirm("Usunąć to słowo ze słownika kursu?")){await deleteDoc(doc(db,"cwords",id));closeSheet();render(true)}break;
+      case"addcw":{const d=S.tmp.sheetD;if(d){const e0=(d.examples||[])[0]||{};await addCWords([{w:d.word,pl:d.pl,pron:d.pronPl,g:d.pos,ex:e0.en||"",ex_pl:e0.pl||"",ctx:d.note||""}],"podgląd słowa");toast("Dodano do powtórek kursu ✓");closeSheet()}break}
       case"flagEx":await flagExercise();break;
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
       case"lesDone":stopPlay();S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
