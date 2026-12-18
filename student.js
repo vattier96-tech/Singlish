@@ -3,11 +3,11 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.2</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v2.2</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
-  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["path","🦉","Kurs"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
+  const items=T?[["panel","📋","Panel"],["cal","📅","Plan"],["tasks","➕","Zadania"],["results","✅","Wyniki"],["students","👥","Uczniowie"],["settings","⚙️","Ustawienia"]]:[["home","🏠","Start"],["tasks","🎵","Zadania"],["path","🐓","Kurs"],["learn","🧠","Nauka"],["progress","📈","Postępy"]];
   const cur=T?S.tpage:(["dict","review","grammar","translate","pron","tutor","vocab"].includes(S.page)?"learn":S.page);
   return '<div class="bar">'+items.map(i=>'<button class="'+(cur===i[0]?"on":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
@@ -80,7 +80,7 @@ function sDict(){
 }
 function dictCard(d){
   const have=S.vocab.some(v=>v.id===S.sid+"_"+wid(d.word));
-  return '<h2 style="margin-top:6px">'+esc(d.word)+' <span class="mut">'+esc(d.ipa||"")+' · '+esc(d.pos||"")+'</span></h2><div class="big" style="color:var(--b);margin-bottom:10px">'+esc(d.pl)+'</div>'+(d.examples||[]).map(e=>'<div class="fb correct"><b>'+esc(e.en)+'</b><br><span class="mut">'+esc(e.pl)+'</span></div>').join("")+(d.note?'<div class="mut" style="margin:8px 0">💡 '+esc(d.note)+'</div>':'')+'<button class="btn full" data-act="addv" '+(have?"disabled":"")+'>'+(have?"✓ W Twoich fiszkach":"＋ Dodaj do fiszek")+'</button>';
+  return '<h2 style="margin-top:6px">'+esc(d.word)+' <span class="mut">'+esc(d.ipa||"")+' · '+esc(d.pos||"")+'</span></h2><div class="big" style="color:var(--b);margin-bottom:10px">'+esc(d.pl)+'</div>'+(d.pronPl?'<div class="fb correct">🗣️ Wymowa po polsku: <b>'+esc(d.pronPl)+'</b></div>':'')+'<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="sayw" data-w="'+esc(d.word)+'">🔊 Posłuchaj</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(d.word)+'" data-slow="1">🐢 Wolniej</button></div>'+(d.examples||[]).map(e=>'<div class="fb correct"><b>'+esc(e.en)+'</b><br><span class="mut">'+esc(e.pl)+'</span></div>').join("")+(d.note?'<div class="mut" style="margin:8px 0">💡 '+esc(d.note)+'</div>':'')+'<button class="btn full" data-act="addv" '+(have?"disabled":"")+'>'+(have?"✓ W Twoich fiszkach":"＋ Dodaj do fiszek")+'</button>';
 }
 function sVocab(){
   const all=S.vocab.filter(x=>x.studentId===S.sid&&(x.lang||"en")===myCode());
@@ -108,8 +108,8 @@ function sPractice(kind){
 function sPron(){
   const P=S.pron||(S.pron={src:"",lines:[],res:{},on:-1});
   const songs=S.songs.filter(forMe);
-  let h='<h2>🎤 Wymowa</h2><div class="card"><div class="mut" style="margin-bottom:10px">Dotknij 🎤 i powiedz zdanie ('+myLang().n+'). Rozpoznawanie mowy działa w Safari/Chrome, ale może nie działać w skrócie z ekranu głównego.</div><label>Źródło zdań</label><select id="psrc"><option value="">— wybierz piosenkę —</option>'+songs.map(s=>'<option value="'+s.id+'"'+(P.src===s.id?" selected":"")+'>'+esc(s.title)+'</option>').join("")+'</select><button class="btn sec full" data-act="pronAi">✨ Zdania od AI (na mój poziom)</button></div>';
-  if(P.lines.length)h+='<div class="card">'+P.lines.map((l,i)=>{const r=P.res[i];return '<div class="q"><div style="font-size:16px">'+esc(l)+'</div>'+(r?'<div style="margin:6px 0">'+r.words.map(w=>'<span style="color:'+(w.ok?"var(--ok)":"var(--bad)")+'">'+esc(w.w)+'</span>').join(" ")+' <b>'+r.pct+'%</b></div><div class="mut">Usłyszano: '+esc(r.heard)+'</div>':'')+'<button class="btn sm '+(P.on===i?"danger":"")+'" data-act="listen" data-id="'+i+'" style="margin-top:8px">'+(P.on===i?"🎙️ Słucham...":"🎤 Mów")+'</button></div>'}).join("")+'</div>';
+  let h='<h2>🎤 Wymowa</h2><div class="card"><div class="mut" style="margin-bottom:10px">Dotknij „🎤 Mów", powiedz zdanie i dotknij ponownie (albo poczekaj kilka sekund). Puszek posłucha nagrania i oceni wymowę każdego słowa. Dotknij słowa, żeby usłyszeć wzór i zobaczyć, jak je wymówić.</div><label>Źródło zdań</label><select id="psrc"><option value="">— wybierz piosenkę —</option>'+songs.map(s=>'<option value="'+s.id+'"'+(P.src===s.id?" selected":"")+'>'+esc(s.title)+'</option>').join("")+'</select><button class="btn sec full" data-act="pronAi">✨ Zdania od AI (na mój poziom)</button></div>'+voiceCard();
+  if(P.lines.length)h+='<div class="card">'+P.lines.map((l,i)=>{const r=P.res[i];return '<div class="q"><div style="font-size:17px;line-height:1.7">'+wordsHtml(l)+'</div><div class="row nw" style="margin-top:8px"><button class="btn sec sm" data-act="speak" data-id="0" data-t="'+i+'">🔊 Wzór</button><button class="btn sec sm" data-act="speak" data-id="1" data-t="'+i+'">🐢</button>'+micBtn("pron",i)+'</div>'+(r?speechResultHtml(r):'')+'</div>'}).join("")+'</div>';
   return h;
 }
 function sTutor(){

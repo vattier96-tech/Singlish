@@ -104,3 +104,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .lbot{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#101126;border-top:1px solid var(--ln);z-index:30}
 .lbot>*{max-width:608px;margin-left:auto;margin-right:auto}
 .lbot.ok{background:#11382d}.lbot.no{background:#3b1a29}
+
+.rooster{animation:bob 2.8s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.mascot{cursor:pointer;display:inline-block;line-height:0}.mascot:active .rooster{animation:hop .4s}
+@keyframes hop{50%{transform:translateY(-16px) scale(1.06)}}
+.mic{animation:recp 1s infinite}
+@keyframes recp{50%{box-shadow:0 0 0 8px rgba(251,113,133,.25)}}
+.lyrics .w,.fb .w,.card .w{cursor:pointer}

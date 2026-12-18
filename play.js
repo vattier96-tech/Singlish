@@ -89,6 +89,7 @@ async function check(){
   updateDoc(doc(db,"students",S.sid),upd).catch(()=>{});
   if(P.kind==="song"||P.kind==="vocab")results.filter(r=>r.status!=="correct"&&r.answer&&!/\s/.test(r.answer)).forEach(r=>addVocab({word:r.answer,pl:r.pl},"błąd: "+t.title).catch(()=>{}));
   const bad=results.filter(r=>r.status!=="correct");
+  sfx(bad.length?"bad":"ok");setTimeout(()=>sfx(sc.mega||(rec&&!String(t.id).startsWith("adhoc"))?"record":"win"),500);for(let i=0;i<sc.stars;i++)setTimeout(()=>sfx("star",i),1000+i*190);
   $("#fb").innerHTML='<div class="card glow score"><div class="mut">Twój wynik</div><div class="n" id="scn">0</div><div class="mut">z '+sc.max+' możliwych punktów · czas '+mmss(P.secs)+(P.hints?' · podpowiedzi '+P.hints:'')+'</div><div class="big-stars">'+[0,1,2,3,4].map(i=>'<span style="animation-delay:'+(i*.18)+'s">'+(i<sc.stars?"★":"☆")+'</span>').join("")+'</div>'+(sc.mega?'<div class="mega" style="margin-top:8px">👑 MEGASTAR!</div>':'')+(rec&&!String(t.id).startsWith("adhoc")?'<div class="badge gold" style="margin-top:8px;font-size:13px">🏆 NOWY REKORD'+(prev?" (poprzedni "+prev.score+")":"")+'</div>':(prev?'<div class="mut" style="margin-top:8px">Rekord do pobicia: '+prev.score+' pkt</div>':''))+'</div>'+bad.map(r=>'<div class="fb '+(r.status==="typo"?"typo":"")+'"><b>'+esc(r.answer)+'</b> <span class="mut">(Ty: '+esc(r.given||"puste")+')</span><br>'+esc(r.explanation)+'</div>').join("")+'<div class="fb correct"><b>Wskazówki AI:</b> '+esc(tips)+'</div><div class="card"><h3>Jak trudne było to dla Ciebie?</h3><div class="mut">1 = bardzo łatwe, 5 = bardzo trudne</div><div class="rate" id="rt">'+[1,2,3,4,5].map(n=>'<button data-act="rate" data-id="'+n+'">'+n+'</button>').join("")+'</div></div><div class="row"><button class="btn" data-act="again">↻ Zagraj jeszcze raz</button><button class="btn sec" data-act="leave">Zakończ</button></div>';
   countUp($("#scn"),sc.score);$("#fb").scrollIntoView({behavior:"smooth"});
   if(bad.length)toast("Błędne słówka dodano do powtórek 🔁");
@@ -131,7 +132,7 @@ async function revAnswer(val,skip){
     upd={box:1,due:Date.now()+10*60000,bad:(v.bad||0)+1,lapses:(v.lapses||0)+1,mastered:false};
     msg="Zostaje w puli — wróci jeszcze 3 razy w tej powtórce.";
   }
-  R.ans={ok,near,msg};
+  R.ans={ok,near,msg};sfx(ok?"ok":"bad");
   if(c.done)R.doneN++;
   updateDoc(doc(db,"vocab",v.id),upd).catch(()=>{});
   render(true);
@@ -161,16 +162,6 @@ function cmpSpeech(exp,heard){
   const e=norm(exp).split(" ").filter(Boolean),h=norm(heard).split(" ").filter(Boolean);
   const pool=[...h];const words=e.map(w=>{const i=pool.indexOf(w);if(i>=0){pool.splice(i,1);return{w,ok:true}}return{w,ok:false}});
   return{words,pct:Math.round(100*words.filter(x=>x.ok).length/Math.max(1,e.length))};
-}
-function listen(idx){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){toast("Ta przeglądarka nie obsługuje rozpoznawania mowy. Użyj Chrome lub Safari (karta, nie skrót).");return}
-  const P=S.pron,exp=P.lines[idx],r=new SR();r.lang=myLang().sr;r.interimResults=false;r.maxAlternatives=1;P.on=idx;render(true);
-  r.onresult=e=>{const heard=e.results[0][0].transcript,c=cmpSpeech(exp,heard);P.res[idx]={heard,...c};P.on=-1;render(true);
-    const pct=c.pct;addDoc(collection(db,"attempts"),{studentId:S.sid,studentName:me().name,kind:"pron",taskId:"adhoc:pron",title:"Wymowa: "+exp.slice(0,40),lang:myCode(),difficulty:3,seconds:10,hints:0,results:[{id:"p",answer:exp,given:heard,status:pct>=80?"correct":pct>=50?"typo":"wrong",explanation:"",category:"wymowa"}],errors:pct>=80?0:1,total:1,score:pct,maxScore:100,stars:pct>=95?5:pct>=80?4:pct>=60?3:pct>=40?2:1,mega:false,tips:"",rating:null,overrides:{},teacherComment:"",reviewed:false,redo:false,adj:0,day:today(),createdAt:Date.now()}).catch(()=>{})};
-  r.onerror=e=>{P.on=-1;render(true);toast("Nie udało się: "+e.error)};
-  r.onend=()=>{if(P.on===idx){P.on=-1;render(true)}};
-  try{r.start()}catch(e){P.on=-1;render(true)}
 }
 async function sendChat(text){
   if(!text.trim()||S.chatBusy)return;

@@ -20,6 +20,7 @@ document.addEventListener("change",e=>{
   if(d.cr){S.cr[d.cr]=t.value;if(d.cr==="lang"){S.cr.assigned=[];render(true)}else if(d.cr==="gapMode")render(true)}
   else if(d.tf){S.tf[d.tf]=t.value;render(true)}
   else if(d.calf){S.cal.f=t.value;render(true)}
+  else if(t.id==="vsel"){localStorage.setItem("voice_"+myCode(),t.value);toast("Zapisano głos ✓");if(t.value)speakText("Hello",{})}
   else if(t.id==="psrc"){const P=S.pron,s=S.songs.find(x=>x.id===t.value);P.src=t.value;P.res={};P.lines=s?s.lines.filter(l=>l.trim()).slice(0,20):[];render(true)}
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.aid){S.tmp.open=S.tmp.open||{};S.tmp.open[d.dataset.aid]=d.open}},true);
@@ -44,6 +45,7 @@ function startEdit(id,type){
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-act]");if(!el)return;
   const act=el.dataset.act,id=el.dataset.id;
+  if(!["speak","sayw","wordp","crow","snd","mic"].includes(act))sfx("tap");
   try{
     switch(act){
       case"pickStudent":{const p=prompt("Podaj PIN:");if(p===PIN){S.role="student";localStorage.setItem("role","student");S.page="home";render(true)}else if(p!==null)alert("Zły PIN");break}
@@ -63,7 +65,7 @@ document.addEventListener("click",async e=>{
       case"hint":hint();break;
       case"check":await check();break;
       case"rate":{const n=Number(id);await updateDoc(doc(db,"attempts",S.play.attemptId),{rating:n});$("#rt").innerHTML='<div class="mut">Dziękuję! AI aktualizuje Twój poziom...</div>';S.attempts=S.attempts.map(a=>a.id===S.play.attemptId?{...a,rating:n}:a);estimateLevel(S.sid).then(()=>{const r=$("#rt");if(r)r.innerHTML='<div class="mut">Poziom zaktualizowany ✓</div>'}).catch(()=>{});break}
-      case"word":{const w=el.dataset.w;sheet('<div class="mut">AI szuka tłumaczenia dla „'+esc(w)+'"...</div>');try{const d=await lookup(w);S.tmp.sheetD=d;sheet(dictCard(d))}catch(er){sheet('<div class="err">'+esc(er.message)+'</div>')}break}
+      case"word":await wordSheet(el.dataset.w);break;
       case"addv":{const d=$("#sheet").classList.contains("on")?S.tmp.sheetD:S.tmp.dict;if(await addVocab(d,"słownik"))toast("Dodano do fiszek ✓");if($("#sheet").classList.contains("on"))sheet(dictCard(d));else render(true);break}
       case"closeSheet":closeSheet();break;
       case"startReview":await startReview();break;
@@ -91,7 +93,7 @@ document.addEventListener("click",async e=>{
       case"vDel":if(confirm("Usunąć to słówko z fiszek?"))await deleteDoc(doc(db,"vocab",id));break;
       case"revKnow":await revKnow();break;
       case"revEnd":await finishReview();render(true);break;
-      case"pathStart":{const lv=$("#plv").value;S.tmp.pathBusy=true;S.err="";render(true);try{const units=await genOutline(lv);await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),level:lv,units,prog:{},createdAt:Date.now()});toast("Kurs gotowy! 🦉")}catch(er){S.err=er.message}S.tmp.pathBusy=false;render(true);break}
+      case"pathStart":{const lv=$("#plv").value;S.tmp.pathBusy=true;S.err="";render(true);try{const units=await genOutline(lv);await setDoc(doc(db,"paths",S.sid+"_"+myCode()),{studentId:S.sid,lang:myCode(),level:lv,units,prog:{},createdAt:Date.now()});toast("Kurs gotowy! 🐓")}catch(er){S.err=er.message}S.tmp.pathBusy=false;render(true);break}
       case"pathReset":if(confirm("Zacząć kurs od nowa? Postęp na ścieżce zostanie usunięty.")){await deleteDoc(doc(db,"paths",S.sid+"_"+myCode()))}break;
       case"openLesson":await openLesson(Number(el.dataset.u),Number(el.dataset.l));break;
       case"lesStart":startLesson();break;
@@ -103,13 +105,19 @@ document.addEventListener("click",async e=>{
       case"lesSkip":{const L=S.les;L.doneCount++;L.i++;L.checked=false;L.res=null;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
       case"lesL":{const L=S.les;L.st.selL=Number(id);render(true);break}
       case"lesR":{const L=S.les,st=L.st,j=Number(id),ex=L.queue[L.i];if(st.selL<0){toast("Najpierw wybierz słowo z lewej");break}
-        if(st.selL===j){st.matched.push(j);st.selL=-1;if(st.matched.length===ex.pairs.length){L.checked=true;L.res={ok:true,given:""};L.doneCount++;L.log.push({id:ex.id,answer:"dopasowanie",given:"",status:"correct"})}}
-        else{L.hearts--;L.mistakes++;st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});toast("To nie ta para 💔");if(L.hearts<=0)L.phase="fail"}
+        if(st.selL===j){st.matched.push(j);st.selL=-1;sfx("ok");if(st.matched.length===ex.pairs.length){L.checked=true;L.res={ok:true,given:""};L.doneCount++;L.log.push({id:ex.id,answer:"dopasowanie",given:"",status:"correct"})}}
+        else{L.hearts--;L.mistakes++;st.selL=-1;L.log.push({id:ex.id,answer:ex.pairs[st.selL<0?j:j].b,given:"",status:"wrong"});sfx("bad");toast("To nie ta para 💔");if(L.hearts<=0){L.phase="fail";sfx("fail")}}
         render(true);break}
-      case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
+      case"lesNext":{const L=S.les;L.checked=false;L.res=null;if(L.hearts<=0){L.phase="fail";sfx("fail");render(true);break}L.i++;if(L.i>=L.queue.length)await finishLesson();else{L.st=newSt(L.queue[L.i]);render(true)}break}
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
       case"lesDone":S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
-      case"speak":speakEx(id==="1");break;
+      case"speak":{if(el.dataset.t!=null&&S.pron)speakText(S.pron.lines[Number(el.dataset.t)],{slow:id==="1"});else speakEx(id==="1");break}
+      case"sayw":speakText(el.dataset.w,{slow:!!el.dataset.slow});break;
+      case"wordp":await wordSheet(el.dataset.w);break;
+      case"mic":await micToggle(el.dataset.k,el.dataset.id);break;
+      case"voiceTest":speakText(S.pron&&S.pron.lines[0]?S.pron.lines[0]:"Hello, this is a test.");break;
+      case"snd":stopSnd();render(true);break;
+      case"crow":sfx("crow");break;
       case"lesAsk":S.tmp.asst=[];await askAsst("Wyjaśnij mi to ćwiczenie: dlaczego poprawna odpowiedź to „"+(S.les.queue[S.les.i].answer||"")+"”? Powiedz krótko, na co zwrócić uwagę.");break;
       case"asstSend":{const q=($("#ain").value||"").trim();if(q)await askAsst(q);break}
       case"findLyrics":{const q=(S.cr.sq||S.cr.title||"").trim();if(!q){alert("Wpisz tytuł i wykonawcę.");break}S.tmp.lrBusy=true;S.err="";render(true);try{const r=await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(q));if(!r.ok)throw new Error("Wyszukiwarka tekstów jest chwilowo niedostępna ("+r.status+").");const j=await r.json();S.cr.found=(Array.isArray(j)?j:[]).filter(x=>x.plainLyrics&&!x.instrumental).slice(0,8)}catch(er){S.err=er.message}S.tmp.lrBusy=false;render(true);break}

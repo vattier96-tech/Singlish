@@ -30,7 +30,7 @@ const ytId=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const wid=w=>String(w).toLowerCase().replace(/[^\p{L}\p{N}]/gu,"_");
 const lev=(a,b)=>{const m=[];for(let i=0;i<=a.length;i++){m[i]=[i]}for(let j=0;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]};
-const KIND={song:["🎵","Piosenka"],vocab:["📚","Słownictwo"],grammar:["✏️","Gramatyka"],translate:["🌍","Tłumaczenia"],review:["🔁","Powtórka"],path:["🦉","Kurs"],pron:["🎤","Wymowa"]};
+const KIND={song:["🎵","Piosenka"],vocab:["📚","Słownictwo"],grammar:["✏️","Gramatyka"],translate:["🌍","Tłumaczenia"],review:["🔁","Powtórka"],path:["🐓","Kurs"],pron:["🎤","Wymowa"]};
 const RANKS=[[0,"Debiutant"],[1500,"Fan"],[4000,"Performer"],[8000,"Gwiazda"],[15000,"Superstar"],[30000,"Legenda"]];
 const LANGS={en:{n:"angielski",g:"angielskiego",adv:"po angielsku",flag:"🇬🇧",sr:"en-US"},es:{n:"hiszpański",g:"hiszpańskiego",adv:"po hiszpańsku",flag:"🇪🇸",sr:"es-ES"},de:{n:"niemiecki",g:"niemieckiego",adv:"po niemiecku",flag:"🇩🇪",sr:"de-DE"},fr:{n:"francuski",g:"francuskiego",adv:"po francusku",flag:"🇫🇷",sr:"fr-FR"},it:{n:"włoski",g:"włoskiego",adv:"po włosku",flag:"🇮🇹",sr:"it-IT"},pt:{n:"portugalski",g:"portugalskiego",adv:"po portugalsku",flag:"🇵🇹",sr:"pt-PT"}};
 const langOf=x=>LANGS[(x&&x.lang)||"en"]||LANGS.en;
@@ -156,7 +156,7 @@ async function lookup(word,lg){
   lg=lg||myLang();
   const w=String(word).toLowerCase().replace(/[^\p{L}']/gu,"");if(!w)throw new Error("To nie wygląda na słowo.");
   const lk=lg===LANGS.en?wid(w):Object.keys(LANGS).find(k=>LANGS[k]===lg)+"_"+wid(w),ref=doc(db,"dict",lk),sn=await getDoc(ref);if(sn.exists())return sn.data();
-  const o=await ai("Słownik "+lg.n+"-polski dla ucznia. Słowo ("+lg.n+"): \""+w+"\". Zwróć JSON: {\"word\":\""+w+"\",\"pl\":\"1-3 najczęstsze polskie tłumaczenia\",\"pos\":\"część mowy po polsku\",\"ipa\":\"wymowa IPA\",\"examples\":[{\"en\":\"zdanie w języku "+lg.n+"\",\"pl\":\"tłumaczenie\"},{\"en\":\"zdanie\",\"pl\":\"tłumaczenie\"}],\"note\":\"krótka uwaga (formy nieregularne, rodzaj, idiomy) po polsku lub pusty tekst\"}");
+  const o=await ai("Słownik "+lg.n+"-polski dla ucznia. Słowo ("+lg.n+"): \""+w+"\". Zwróć JSON: {\"word\":\""+w+"\",\"pl\":\"1-3 najczęstsze polskie tłumaczenia\",\"pos\":\"część mowy po polsku\",\"ipa\":\"wymowa IPA\",\"pronPl\":\"przybliżona wymowa zapisana polskimi literami\",\"examples\":[{\"en\":\"zdanie w języku "+lg.n+"\",\"pl\":\"tłumaczenie\"},{\"en\":\"zdanie\",\"pl\":\"tłumaczenie\"}],\"note\":\"krótka uwaga (formy nieregularne, rodzaj, idiomy) po polsku lub pusty tekst\"}");
   o.word=w;await setDoc(ref,o);return o;
 }
 async function addVocab(d,src){

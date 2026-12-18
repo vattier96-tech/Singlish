@@ -8,14 +8,14 @@ function pathStats(sid,code){const P=S.paths.find(p=>p.id===sid+"_"+code);if(!P)
 function sPath(){
   const st=me(),P=pathOf(),lg=myLang();
   if(!P){
-    return '<h2>🦉 Kurs: '+lg.flag+' '+lg.n+'</h2><div class="card glow" style="text-align:center"><div class="mascot">🦉</div><h3>Cześć! Jestem Twoim asystentem.</h3><div class="mut" style="margin-bottom:14px">Poprowadzę Cię krok po kroku: krótkie lekcje, serduszka, gwiazdki i XP. Ścieżka dopasuje się do Twojego poziomu, a ja wyjaśnię każdy błąd.</div><label>Zacznij od poziomu</label><select id="plv">'+["A1","A2","B1","B2"].map(l=>'<option'+(lvlOf(st)===l?" selected":"")+'>'+l+'</option>').join("")+'</select><button class="btn full" data-act="pathStart" '+(S.tmp.pathBusy?"disabled":"")+'>'+(S.tmp.pathBusy?"Asystent układa kurs...":"Rozpocznij kurs")+'</button></div>';
+    return '<h2>🐓 Kurs: '+lg.flag+' '+lg.n+'</h2><div class="card glow" style="text-align:center">'+mascotHtml("happy",130)+'<h3>Cześć! Jestem Puszek, Twój kogut-asystent.</h3><div class="mut" style="margin-bottom:14px">Poprowadzę Cię krok po kroku: krótkie lekcje, serduszka, gwiazdki i XP. Będę czytać zdania na głos, pokażę, jak wymawiać słowa, i wyjaśnię każdy błąd. Dotknij mnie, a zapieję!</div><label>Zacznij od poziomu</label><select id="plv">'+["A1","A2","B1","B2"].map(l=>'<option'+(lvlOf(st)===l?" selected":"")+'>'+l+'</option>').join("")+'</select><button class="btn full" data-act="pathStart" '+(S.tmp.pathBusy?"disabled":"")+'>'+(S.tmp.pathBusy?"Asystent układa kurs...":"Rozpocznij kurs")+'</button></div>';
   }
   const all=nodesOf(P),done=all.filter(n=>isDone(P,n.u,n.l)).length,cur=curNode(P),xp=xpOf(S.sid);
   let k=0;const offs=[0,46,74,46,0,-46,-74,-46];
   const units=(P.units||[]).map((u,ui)=>'<div class="unit"><div class="mut" style="color:#e9e3ff">Jednostka '+(ui+1)+'</div><h3 style="margin:2px 0">'+esc(u.title)+'</h3><div class="mut" style="color:#e9e3ff">'+esc(u.desc||"")+'</div></div><div style="text-align:center">'+u.lessons.map((t,li)=>{
     const d=isDone(P,ui,li),isCur=cur&&cur.u===ui&&cur.l===li,state=d?"done":isCur?"cur":"lock",pr=P.prog&&P.prog[ui+"_"+li],off=offs[k++%8];
     return '<div style="transform:translateX('+off+'px);margin:14px 0"><button class="node '+state+'" data-act="openLesson" data-u="'+ui+'" data-l="'+li+'">'+(d?"★":isCur?"▶":"🔒")+'</button><div class="mut" style="margin-top:6px">'+esc(t)+'</div>'+(d?'<div class="stars" style="font-size:12px">'+stars(pr.stars||1).slice(0,5)+'</div>':'')+'</div>'}).join("")+'</div>').join("");
-  return '<h2>🦉 Kurs: '+lg.flag+' '+lg.n+' · '+esc(P.level)+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none" class="mascot">🦉</div><div style="flex:3"><b>'+(cur?'Dziś proponuję: '+esc(cur.title):'Ukończyłeś cały kurs! 🎉')+'</b><div class="mut">'+done+' / '+all.length+' lekcji · '+xp+' XP · 🔥 '+streakOf(S.sid)+' dni</div><div class="xp"><i style="width:'+Math.round(100*done/Math.max(1,all.length))+'%"></i></div></div></div></div>'+units+'<button class="btn danger full" data-act="pathReset" style="margin-top:24px">Zacznij kurs od nowa</button>';
+  return '<h2>🐓 Kurs: '+lg.flag+' '+lg.n+' · '+esc(P.level)+'</h2><div class="card glow"><div class="row c nw"><div style="flex:none">'+mascotHtml("happy",84)+'</div><div style="flex:3"><b>'+(cur?'Dziś proponuję: '+esc(cur.title):'Ukończyłeś cały kurs! 🎉')+'</b><div class="mut">'+done+' / '+all.length+' lekcji · '+xp+' XP · 🔥 '+streakOf(S.sid)+' dni</div><div class="xp"><i style="width:'+Math.round(100*done/Math.max(1,all.length))+'%"></i></div></div></div></div>'+units+'<button class="btn danger full" data-act="pathReset" style="margin-top:24px">Zacznij kurs od nowa</button>';
 }
 
 async function genOutline(level){
@@ -39,7 +39,7 @@ function cleanEx(e,i){
     const extra=(e.tiles||[]).map(String).filter(t=>!base.some(b=>norm(b)===norm(t))).slice(0,3);
     o.tiles=shuffle([...base,...extra]);return o;
   }
-  if(e.type==="type"||e.type==="listen"){if(!o.answer||(e.type==="type"&&!o.prompt))return null;return o}
+  if(e.type==="type"||e.type==="listen"||e.type==="speak"){if(!o.answer||(e.type==="type"&&!o.prompt))return null;return o}
   if(e.type==="match"){
     const pairs=(e.pairs||[]).filter(p=>p&&p.a&&p.b).map(p=>({a:String(p.a),b:String(p.b)})).slice(0,5);
     if(pairs.length<3)return null;o.pairs=pairs;return o;
@@ -49,12 +49,12 @@ function cleanEx(e,i){
 async function genLesson(P,u,l){
   const lg=myLang(),un=P.units[u],title=un.lessons[l];
   const E=errWords(S.sid).top.slice(0,5).map(x=>x.w).join(", ");
-  const o=await ai("Jesteś asystentem w aplikacji do nauki "+lg.g+" w stylu Duolingo. Uczeń to Polak, poziom "+P.level+". Jednostka: \""+un.title+"\". Lekcja: \""+title+"\". "+(E?"Uczeń myli słowa: "+E+" — wpleć je, jeśli pasują. ":"")+"Stwórz lekcję z 10 ćwiczeniami: 3x choice (wybór poprawnego tłumaczenia lub uzupełnienia), 2x tiles (zbuduj zdanie z kafelków: polskie polecenie, answer = zdanie w języku "+lg.n+", tiles = 2-3 dodatkowe mylące słowa), 2x type (przetłumacz z polskiego, answer + ewentualnie alt), 1x match (4 pary: a = słowo w języku "+lg.n+", b = polskie), 2x listen (answer = krótkie zdanie w języku "+lg.n+" do wysłuchania i wpisania). Polecenia (prompt) pisz po polsku; odpowiedzi (answer) w języku "+lg.n+". Każde ćwiczenie z krótkim 'explanation' po polsku (dlaczego tak). Dodatkowo: 'tip' (2-3 zdania po polsku: nowe zagadnienie lub słownictwo lekcji) oraz 'words' (4-6 kluczowych słów: w = język nauki, pl = polskie). Zwróć JSON: {\"tip\":\"\",\"words\":[{\"w\":\"\",\"pl\":\"\"}],\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\"}]}");
+  const o=await ai("Jesteś asystentem w aplikacji do nauki "+lg.g+" w stylu Duolingo. Uczeń to Polak, poziom "+P.level+". Jednostka: \""+un.title+"\". Lekcja: \""+title+"\". "+(E?"Uczeń myli słowa: "+E+" — wpleć je, jeśli pasują. ":"")+"Stwórz lekcję z 10 ćwiczeniami (3+2+2+1+1+1): 3x choice (wybór poprawnego tłumaczenia lub uzupełnienia), 2x tiles (zbuduj zdanie z kafelków: polskie polecenie, answer = zdanie w języku "+lg.n+", tiles = 2-3 dodatkowe mylące słowa), 2x type (przetłumacz z polskiego, answer + ewentualnie alt), 1x match (4 pary: a = słowo w języku "+lg.n+", b = polskie), 1x listen (answer = krótkie zdanie w języku "+lg.n+" do wysłuchania i wpisania), 1x speak (answer = krótkie zdanie w języku "+lg.n+" do przeczytania na głos). Polecenia (prompt) pisz po polsku; odpowiedzi (answer) w języku "+lg.n+". Każde ćwiczenie z krótkim 'explanation' po polsku (dlaczego tak). Dodatkowo: 'tip' (2-3 zdania po polsku: nowe zagadnienie lub słownictwo lekcji) oraz 'words' (4-6 kluczowych słów: w = język nauki, pl = polskie). Zwróć JSON: {\"tip\":\"\",\"words\":[{\"w\":\"\",\"pl\":\"\"}],\"exercises\":[{\"type\":\"choice\",\"prompt\":\"\",\"answer\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"explanation\":\"\"},{\"type\":\"tiles\",\"prompt\":\"\",\"answer\":\"\",\"tiles\":[\"\"],\"explanation\":\"\"},{\"type\":\"type\",\"prompt\":\"\",\"answer\":\"\",\"alt\":[],\"explanation\":\"\"},{\"type\":\"match\",\"pairs\":[{\"a\":\"\",\"b\":\"\"}]},{\"type\":\"listen\",\"answer\":\"\",\"explanation\":\"\"},{\"type\":\"speak\",\"answer\":\"\",\"explanation\":\"\"}]}");
   const ex=(o.exercises||[]).map(cleanEx).filter(Boolean);
   if(ex.length<5)throw new Error("AI przygotowało za mało ćwiczeń. Spróbuj jeszcze raz.");
   return{tip:String(o.tip||""),words:(o.words||[]).filter(w=>w.w&&w.pl).map(w=>({w:String(w.w),pl:String(w.pl)})).slice(0,6),exercises:ex,createdAt:Date.now()};
 }
-const newSt=ex=>({pick:-1,built:[],val:"",selL:-1,matched:[],right:ex.type==="match"?shuffle(ex.pairs.map((_,i)=>i)):[]});
+const newSt=ex=>({sp:null,pick:-1,built:[],val:"",selL:-1,matched:[],right:ex.type==="match"?shuffle(ex.pairs.map((_,i)=>i)):[]});
 async function openLesson(u,l){
   const P=pathOf();if(!P)return;
   const cur=curNode(P);
@@ -84,15 +84,15 @@ function lesWrong(ex){
   if(!ex.retry){L.queue.push({...ex,retry:true,id:ex.id+"r"});L.total++}
 }
 function lessonView(){
-  const L=S.les,P=pathOf();
-  const head=(pct)=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
-  if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:90px"><div class="mascot" style="font-size:80px">🦉</div><h3>Asystent przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
-  if(L.phase==="intro")return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:0"></i></div></div><div class="card glow" style="text-align:center"><div class="mascot">🦉</div><h2>'+esc(L.title)+'</h2><div style="font-size:16px;line-height:1.55;margin-bottom:12px">'+esc(L.tip)+'</div>'+(L.words.length?'<div style="text-align:left">'+L.words.map(w=>'<div class="fb correct"><b>'+esc(w.w)+'</b> — '+esc(w.pl)+'</div>').join("")+'</div>':'')+'</div></div><div class="lbot"><button class="btn full" data-act="lesStart">Zaczynamy!</button></div>';
+  const L=S.les;
+  const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
+  if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:80px">'+mascotHtml("talk",120)+'<h3>Puszek przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
+  if(L.phase==="intro")return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:0"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="card glow" style="text-align:center">'+mascotHtml("happy",110)+'<h2>'+esc(L.title)+'</h2><div style="font-size:16px;line-height:1.55;margin-bottom:12px">'+esc(L.tip)+'</div>'+(L.words.length?'<div style="text-align:left">'+L.words.map(w=>'<div class="fb correct row c nw"><div style="flex:3"><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b> — '+esc(w.pl)+'</div><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'" style="flex:none">🔊</button></div>').join("")+'</div><div class="mut">Dotknij słowa, żeby zobaczyć, jak je wymówić.</div>':'')+'</div></div><div class="lbot"><button class="btn full" data-act="lesStart">Zaczynamy!</button></div>';
   if(L.phase==="win"){
     const acc=Math.round(100*(L.log.filter(x=>x.status==="correct").length)/Math.max(1,L.log.length));
-    return'<div class="lw" style="text-align:center;padding-top:30px"><div class="mascot" style="font-size:80px">🦉</div><h1>Lekcja ukończona!</h1><div class="big-stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(i*.2)+'s">'+(i<L.stars?"★":"☆")+'</span>').join("")+'</div><div class="stats" style="margin-top:20px"><div class="stat"><b>+'+L.xp+'</b><span>XP</span></div><div class="stat"><b>'+acc+'%</b><span>trafność</span></div><div class="stat"><b>'+mmss(L.secs)+'</b><span>czas</span></div></div><div class="mut">'+esc(L.msg||"")+'</div></div><div class="lbot ok"><button class="btn full" data-act="lesDone">Kontynuuj</button></div>';
+    return'<div class="lw" style="text-align:center;padding-top:20px">'+mascotHtml("happy",130)+'<h1>Lekcja ukończona!</h1><div class="big-stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(i*.2)+'s">'+(i<L.stars?"★":"☆")+'</span>').join("")+'</div><div class="stats" style="margin-top:20px"><div class="stat"><b>+'+L.xp+'</b><span>XP</span></div><div class="stat"><b>'+acc+'%</b><span>trafność</span></div><div class="stat"><b>'+mmss(L.secs)+'</b><span>czas</span></div></div><div class="mut">'+esc(L.msg||"")+'</div></div><div class="lbot ok"><button class="btn full" data-act="lesDone">Kontynuuj</button></div>';
   }
-  if(L.phase==="fail")return'<div class="lw" style="text-align:center;padding-top:60px"><div class="mascot" style="font-size:80px">💔</div><h1>Zabrakło serduszek</h1><div class="mut">Nic się nie stało — spróbuj jeszcze raz. Ćwiczenia zostają te same, więc będzie łatwiej!</div></div><div class="lbot"><button class="btn full" data-act="lesRetry">Spróbuj ponownie</button><button class="btn sec full" data-act="lesDone" style="margin-top:8px">Wróć do ścieżki</button></div>';
+  if(L.phase==="fail")return'<div class="lw" style="text-align:center;padding-top:50px">'+mascotHtml("sad",130)+'<h1>Zabrakło serduszek</h1><div class="mut">Nic się nie stało — spróbuj jeszcze raz. Ćwiczenia zostają te same, więc będzie łatwiej!</div></div><div class="lbot"><button class="btn full" data-act="lesRetry">Spróbuj ponownie</button><button class="btn sec full" data-act="lesDone" style="margin-top:8px">Wróć do ścieżki</button></div>';
   const ex=L.queue[L.i],st=L.st,chk=L.checked,rs=L.res||{};
   let body="";
   if(ex.type==="choice"){
@@ -102,14 +102,18 @@ function lessonView(){
     body='<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div><div class="tarea">'+st.built.map((i,p)=>'<button class="tk" data-act="lesUntile" data-id="'+p+'" '+(chk?"disabled":"")+'>'+esc(ex.tiles[i])+'</button>').join("")+'</div><div class="tarea" style="border:0">'+bank.map(x=>'<button class="tk" data-act="lesTile" data-id="'+x.i+'" '+(chk?"disabled":"")+'>'+esc(x.t)+'</button>').join("")+'</div>';
   }else if(ex.type==="type"||ex.type==="listen"){
     const lis=ex.type==="listen";
-    body=(lis?'<div style="text-align:center;margin-bottom:16px"><div class="mascot">🔊</div><div class="row"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>';
+    body=(lis?'<div style="text-align:center;margin-bottom:16px">'+mascotHtml("talk",90)+'<div class="row" style="margin-top:8px"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>';
+  }else if(ex.type==="speak"){
+    body='<div class="big" style="font-size:22px;margin-bottom:12px">Powiedz na głos:</div><div class="card glow" style="font-size:22px;line-height:1.7">'+wordsHtml(ex.answer)+'</div><div class="row nw" style="margin:12px 0"><button class="btn sec" data-act="speak" data-id="0">🔊 Posłuchaj wzoru</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut">Dotknij słowa, żeby zobaczyć, jak je wymówić.</div>'+(st.sp?speechResultHtml(st.sp):'');
   }else if(ex.type==="match"){
     body='<div class="big" style="font-size:22px;margin-bottom:14px">Dopasuj pary</div><div class="row nw" style="align-items:flex-start"><div style="flex:1">'+ex.pairs.map((p,i)=>'<button class="opt '+(st.matched.includes(i)?"good ":"")+(st.selL===i?"sel":"")+'" data-act="lesL" data-id="'+i+'" '+(st.matched.includes(i)?"disabled":"")+'>'+esc(p.a)+'</button>').join("")+'</div><div style="flex:1">'+st.right.map(j=>'<button class="opt '+(st.matched.includes(j)?"good":"")+'" data-act="lesR" data-id="'+j+'" '+(st.matched.includes(j)?"disabled":"")+'>'+esc(ex.pairs[j].b)+'</button>').join("")+'</div></div>';
   }
+  const voiced=["tiles","type","listen","speak"].includes(ex.type)&&ex.answer;
   let bar;
   if(chk){
-    bar='<div class="lbot '+(rs.ok?"ok":"no")+'"><div style="font-weight:800;font-size:18px">'+(rs.ok?"✅ Świetnie!":"❌ Poprawna odpowiedź:")+'</div><div style="margin:4px 0 10px">'+(rs.ok?esc(rs.note||""):'<b>'+esc(ex.answer||"")+'</b>')+(ex.explanation&&!rs.ok?'<div class="mut">'+esc(ex.explanation)+'</div>':'')+'</div><div class="row nw"><button class="btn sec" data-act="lesAsk" style="flex:none">🦉 Wyjaśnij</button><button class="btn" data-act="lesNext">Dalej</button></div></div>';
+    bar='<div class="lbot '+(rs.ok?"ok":"no")+'"><div class="row c nw"><div style="flex:none">'+rooster(rs.ok?"happy":"sad",54)+'</div><div style="flex:3"><div style="font-weight:800;font-size:18px">'+(rs.ok?"Świetnie!":"Poprawna odpowiedź:")+'</div><div>'+(rs.ok?esc(rs.note||""):'<b>'+esc(ex.answer||"")+'</b>')+'</div></div></div>'+(voiced?'<div style="margin:8px 0;line-height:1.9"><button class="chip" data-act="speak" data-id="0">🔊</button> <button class="chip" data-act="speak" data-id="1">🐢</button> '+wordsHtml(ex.answer)+'</div>':'')+(ex.explanation&&!rs.ok?'<div class="mut" style="margin-bottom:8px">'+esc(ex.explanation)+'</div>':'')+'<div class="row nw" style="margin-top:6px"><button class="btn sec" data-act="lesAsk" style="flex:none">🐓 Wyjaśnij</button><button class="btn" data-act="lesNext">Dalej</button></div></div>';
   }else if(ex.type==="match")bar="";
+  else if(ex.type==="speak")bar='<div class="lbot">'+micBtn("les",0,true)+'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="lesSkip">Nie mogę teraz mówić</button></div></div>';
   else{
     const can=ex.type==="choice"?st.pick>=0:ex.type==="tiles"?st.built.length>0:true;
     bar='<div class="lbot"><button class="btn full" data-act="lesCheck" '+(can?"":"disabled")+'>Sprawdź</button>'+(ex.type==="listen"?'<div style="text-align:center;margin-top:8px"><button class="chip" data-act="lesSkip">Nie mogę teraz słuchać</button></div>':'')+'</div>';
@@ -118,8 +122,12 @@ function lessonView(){
 }
 function speakEx(slow){
   const ex=S.les.queue[S.les.i];
-  if(!window.speechSynthesis){toast("Ta przeglądarka nie odtwarza mowy. Odpowiedź: "+ex.answer);return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ex.answer);u.lang=myLang().sr;u.rate=slow?0.6:0.95;speechSynthesis.speak(u)}catch(e){toast("Nie udało się odtworzyć dźwięku")}
+  speakText(ex.answer,{slow});
+}
+function lessonSpeakResult(r){
+  const L=S.les,ex=L.queue[L.i];L.st.sp=r;
+  if(r.score>=60){L.checked=true;L.res={ok:true,given:r.heard||"",note:"Wymowa: "+r.score+"%"};L.doneCount++;L.log.push({id:ex.id,answer:ex.answer,given:r.heard||"",status:"correct"});sfx("ok")}
+  else{sfx("bad");toast("Spróbuj jeszcze raz — posłuchaj wzoru 🎧")}
 }
 function lesCheck(){
   const L=S.les,ex=L.queue[L.i],st=L.st;
@@ -128,12 +136,13 @@ function lesCheck(){
   const r=evalEx(ex,st,val);
   L.checked=true;L.res=r;L.log.push({id:ex.id,answer:ex.answer||"",given:r.given||"",status:r.ok?"correct":"wrong"});
   if(r.ok)L.doneCount++;else lesWrong(ex);
+  sfx(r.ok?"ok":"bad");
   render(true);
 }
 async function finishLesson(){
   const L=S.les,P=pathOf();
   const stars=L.mistakes===0?3:L.mistakes<=2?2:1,secs=Math.round((Date.now()-L.t0)/1000),xp=L.first?10+5*stars:5;
-  L.stars=stars;L.xp=xp;L.secs=secs;L.msg=L.mistakes===0?"Bezbłędnie! 👏":"Dobra robota! Ćwicz dalej, a będzie jeszcze lepiej.";L.phase="win";render(true);
+  L.stars=stars;L.xp=xp;L.secs=secs;L.msg=L.mistakes===0?"Bezbłędnie! 👏":"Dobra robota! Ćwicz dalej, a będzie jeszcze lepiej.";L.phase="win";sfx("win");[0,1,2].forEach(i=>{if(i<stars)setTimeout(()=>sfx("star",i),500+i*200)});render(true);
   const prev=(P.prog&&P.prog[L.u+"_"+L.l])||{};
   const ok=L.log.filter(x=>x.status==="correct").length,n=L.log.length;
   try{
@@ -145,7 +154,7 @@ async function finishLesson(){
 }
 function asstSheet(busy){
   const M=S.tmp.asst||[];
-  sheet('<h3>🦉 Asystent</h3><div class="chat">'+M.map(m=>'<div class="msg '+m.role+'">'+esc(m.text)+'</div>').join("")+(busy?'<div class="msg model">…</div>':'')+'</div><textarea id="ain" style="min-height:60px" placeholder="Zadaj pytanie asystentowi..."></textarea><button class="btn full" data-act="asstSend">Zapytaj</button>');
+  sheet('<div class="row c nw"><div style="flex:none">'+rooster(busy?"talk":"happy",56)+'</div><h3 style="margin:0">Puszek — asystent</h3></div><div class="chat">'+M.map(m=>'<div class="msg '+m.role+'">'+esc(m.text)+'</div>').join("")+(busy?'<div class="msg model">…</div>':'')+'</div><textarea id="ain" style="min-height:60px" placeholder="Zadaj pytanie asystentowi..."></textarea><button class="btn full" data-act="asstSend">Zapytaj</button>');
   if(!busy)setTimeout(()=>{const a=$("#ain");if(a)a.focus()},50);
 }
 async function askAsst(q){
