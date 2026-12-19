@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Singlish">
 <meta name="theme-color" content="#090a17">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
-<title>Singlish v16</title>
+<title>Singlish v17</title>
 <style>
 :root{--bg:#090a17;--c1:rgba(255,255,255,.055);--ln:rgba(255,255,255,.09);--tx:#f1f2ff;--mut:#9ba1c7;--a:#8b5cf6;--b:#22d3ee;--p:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -131,6 +131,8 @@ body.course::before{background:radial-gradient(700px 420px at 8% -5%,rgba(245,15
 .bar button.course{color:#fbbf24}.bar button.course.on{background:linear-gradient(135deg,rgba(245,158,11,.5),rgba(52,211,153,.35));color:#fff}
 body.course .unit{background:linear-gradient(135deg,#d97706,#059669)}
 
+.cwin{border:2px solid #3b82f6;border-radius:14px;background:rgba(59,130,246,.12);overflow:hidden;margin:-4px 0 14px;animation:cwpop .3s ease-out}.cwin .bar{background:linear-gradient(90deg,#1e3a8a,#3b82f6);color:#fff;font-weight:800;font-size:12px;padding:5px 10px;display:flex;justify-content:space-between}.cwin .bd{display:flex;gap:10px;align-items:center;padding:8px 10px;line-height:1.5}
+@keyframes cwpop{from{transform:translateY(-10px) scale(.95);opacity:0}to{transform:none;opacity:1}}
 .ringing{animation:ringshake .5s infinite}
 @keyframes ringshake{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 </style>
@@ -326,21 +328,21 @@ function baltazar(mood,size){
   size=size||100;mood=mood||"stern";
   const eyes=mood==="smug"?'<path d="M72 66q8-7 16 0M93 66q8-7 16 0" stroke="#1f2340" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M70 55q9-3 18 0M93 55q9-3 18 0" stroke="#4b5057" stroke-width="4.5" fill="none" stroke-linecap="round"/>':'<circle cx="80" cy="64" r="5" fill="#f59e0b"/><circle cx="101" cy="64" r="5" fill="#f59e0b"/><circle cx="80" cy="64" r="2.6" fill="#1f2340"/><circle cx="101" cy="64" r="2.6" fill="#1f2340"/>'+(mood==="angry"?'<path d="M67 49l23 11M114 49l-23 11" stroke="#3b4046" stroke-width="5.5" stroke-linecap="round"/>':'<path d="M68 54l21 6M113 54l-21 6" stroke="#4b5057" stroke-width="5" stroke-linecap="round"/>');
   const beak=mood==="angry"?'<path d="M83 73h18l-9 7z" fill="#e0a82e"/><path d="M85 82h14l-7 9z" fill="#e0a82e"/><path d="M86 80h12l-6 4z" fill="#8c1d18"/>':'<path d="M84 74h16l-8 13z" fill="#e0a82e"/>';
-  return '<svg class="rooster" viewBox="0 0 200 212" width="'+size+'" height="'+Math.round(size*1.06)+'" xmlns="http://www.w3.org/2000/svg" aria-label="Baltazar, kogut brahma olbrzymia szara, Pan Prokurator"><ellipse cx="100" cy="207" rx="62" ry="5" fill="rgba(0,0,0,.28)"/>'
+  return '<svg class="rooster" viewBox="0 0 200 212" width="'+size+'" height="'+Math.round(size*1.06)+'" xmlns="http://www.w3.org/2000/svg" aria-label="Prokurator Baltazar"><ellipse cx="100" cy="207" rx="62" ry="5" fill="rgba(0,0,0,.28)"/>'
   +'<path d="M150 120q38-10 42 30q-14 14-42 6z" fill="#3f444a"/><path d="M148 108q30-26 40 4q-18 6-40 6z" fill="#565c63"/>'
   +'<ellipse cx="76" cy="186" rx="15" ry="20" fill="#8d9399"/><ellipse cx="124" cy="186" rx="15" ry="20" fill="#8d9399"/><path d="M64 178h24M64 187h24M112 178h24M112 187h24" stroke="#5f656c" stroke-width="2.5" stroke-linecap="round"/><g stroke="#e0a82e" stroke-width="4" stroke-linecap="round"><path d="M66 203l-5 4M76 205v5M86 203l5 4M114 203l-5 4M124 205v5M134 203l5 4"/></g>'
   +'<ellipse cx="100" cy="138" rx="64" ry="56" fill="#9ca3ab"/><g stroke="#6c737b" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M52 120q10 6 20 0M112 118q10 6 20 0M60 146q10 6 20 0M92 156q10 6 20 0M124 150q10 6 20 0M72 172q10 6 20 0M106 176q10 6 20 0"/></g>'
   +'<ellipse cx="132" cy="142" rx="24" ry="33" fill="#7f868e" transform="rotate(-14 132 142)"/><g stroke="#5f656c" stroke-width="3" fill="none" stroke-linecap="round"><path d="M118 130q10 5 20 0M120 146q10 5 20 0M122 162q10 5 18 0"/></g>'
   +'<g fill="#d9dde2"><circle cx="92" cy="96" r="24"/><circle cx="72" cy="104" r="16"/><circle cx="112" cy="104" r="16"/></g>'
-  +'<path d="M54 110q46 26 92 0l8 44q-54 28-108 0z" fill="#14161c"/><path d="M76 106q24 16 48 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M90 112l10 30 10-30z" fill="#fff" stroke="#cfd3dc" stroke-width="1.5"/>'
+  +'<path d="M54 110q46 26 92 0l8 44q-54 28-108 0z" fill="#14161c"/><path d="M76 106q24 16 48 0" stroke="#2fbf71" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M88 112l12 32 12-32z" fill="#22a35a" stroke="#0f6b3a" stroke-width="1.8"/><path d="M93 120l7 9 7-9M95 132l5 7 5-7" stroke="#0f6b3a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
   +'<circle cx="132" cy="140" r="9.5" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><text x="132" y="145" text-anchor="middle" font-size="14" font-weight="800" fill="#7a3d00">§</text>'
   +'<circle cx="90" cy="66" r="28" fill="#d9dde2"/><g fill="#c0392b"><circle cx="79" cy="40" r="6.5"/><circle cx="90" cy="36" r="7"/><circle cx="101" cy="40" r="6.5"/></g><ellipse cx="89" cy="93" rx="4" ry="7" fill="#b3261e"/>'
   +eyes+'<g fill="rgba(255,255,255,.16)" stroke="#1f2340" stroke-width="2.4"><circle cx="80" cy="64" r="9.5"/><circle cx="101" cy="64" r="9.5"/></g><path d="M89.5 64h2" stroke="#1f2340" stroke-width="2.4"/>'+beak+'</svg>';
 }
 const qpick=(arr,seed)=>arr[Math.abs([...String(seed)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))%arr.length];
 const BQ={
- introTest:["Szanowny uczniu! Tu Prokurator Baltazar, kogut rasy brahma olbrzymia szara. Oskarżam Cię o to, że umiesz więcej, niż myślisz — albo mniej. Test pokaże! Wszystko, co powiesz, może zostać użyte przeciwko Tobie… w następnej lekcji.","Proszę wstać, sąd idzie! A właściwie kogut. Prokurator Baltazar rozpoczyna rozprawę zwaną testem jednostki. Zarzut: podejrzenie o znajomość materiału. Jak się uczeń przyznaje?"],
- introGram:["Jestem Baltazar, brahma olbrzymia szara, strażnik gramatyki. Gdzie błąd, tam ja. Zaczynamy rozprawę… khm, lekcję.","Baltazar na posterunku! Czuwam nad każdą końcówką, każdym szykiem zdania i każdym przecinkiem. Uczeń ma prawo zachować milczenie — ale w gramatyce to nie pomaga."],
+ introTest:["Szanowny uczniu! Tu Prokurator Baltazar. Oskarżam Cię o to, że umiesz więcej, niż myślisz — albo mniej. Test pokaże! Wszystko, co powiesz, może zostać użyte przeciwko Tobie… w następnej lekcji.","Proszę wstać, sąd idzie! A właściwie kogut. Prokurator Baltazar rozpoczyna rozprawę zwaną testem jednostki. Zarzut: podejrzenie o znajomość materiału. Jak się uczeń przyznaje?"],
+ introGram:["Jestem Prokurator Baltazar, strażnik gramatyki. Gdzie błąd, tam ja. Zaczynamy rozprawę… khm, lekcję.","Prokurator Baltazar na posterunku! Czuwam nad każdą końcówką, każdym szykiem zdania i każdym przecinkiem. Uczeń ma prawo zachować milczenie — ale w gramatyce to nie pomaga."],
  askTest:["Sprawa nr {n}. Oskarżony proszony o odpowiedź.","Pytanie {n}. Pamiętaj: wszystko, co powiesz, może być użyte przeciwko Tobie.","Proszę o ciszę na sali! Pytanie {n} w toku.","Szanowny Sądzie, pytanie {n}. Uczeń już się poci.","Wysoki Sądzie… to znaczy ja. Pytanie {n}!"],
  okTest:["Zarzut oddalony… tym razem.","Dowód obrony przyjęty. Skrzydło mi drży ze wzruszenia.","Prokurator nie ma pytań. To się rzadko zdarza.","Hm. Poprawnie. Odnotowuję w aktach, mrucząc niechętnie.","Uczeń dobrze odpowiada. Podejrzane. Będę obserwował."],
  badTest:["Sprzeciw! Błąd wpisany do protokołu.","Obrona leży, oskarżenie się cieszy.","To pójdzie na rozprawę główną, czyli do Powtórki błędów.","Ojojoj. Kodeks Kogucich Praw jasno mówi inaczej.","Dowód winy: błąd w odpowiedzi. Proszę zapamiętać."],
@@ -355,12 +357,48 @@ function lessonKind(L){
   if(role==="grammar"||role==="grammardrill"||/gramat/i.test(title))return"grammar";
   return"";
 }
+
+function chromcia(mood,size){
+  size=size||64;
+  const legL=["M84 66Q50 36 14 50","M80 76Q40 62 8 80","M80 88Q42 98 10 116","M86 98Q58 126 28 140"];
+  const mir=p=>p.replace(/([MQ])?(\d+) (\d+)/g,(m,c,x,y)=>(c||"")+(200-x)+" "+y);
+  const legs=[...legL,...legL.map(mir)];
+  const L1=legs.map(d=>'<path d="'+d+'" stroke="#1d4ed8" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+  const L2=legs.map(d=>'<path d="'+d+'" stroke="#60a5fa" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+  return '<svg class="rooster" viewBox="0 0 200 150" width="'+size+'" height="'+Math.round(size*.75)+'" xmlns="http://www.w3.org/2000/svg" aria-label="Chromcia, adwokat"><ellipse cx="100" cy="146" rx="52" ry="4" fill="rgba(0,0,0,.25)"/>'+L1+L2
+  +'<ellipse cx="100" cy="108" rx="31" ry="27" fill="#ea580c"/><ellipse cx="92" cy="100" rx="14" ry="10" fill="#fb923c" opacity=".7"/><g stroke="#fdba74" stroke-width="2" stroke-linecap="round"><path d="M80 118l-4 5M92 126l-2 6M108 126l2 6M120 118l4 5M100 130v6"/></g>'
+  +'<ellipse cx="100" cy="72" rx="25" ry="23" fill="#4ade80" stroke="#16a34a" stroke-width="3"/><ellipse cx="94" cy="64" rx="10" ry="7" fill="#86efac" opacity=".7"/>'
+  +'<path d="M96 80l-2 7M104 80l2 7" stroke="#7c2d12" stroke-width="3.2" stroke-linecap="round"/>'
+  +'<circle cx="90" cy="64" r="7" fill="#fff"/><circle cx="110" cy="64" r="7" fill="#fff"/><circle cx="91" cy="65" r="3.6" fill="#111827"/><circle cx="111" cy="65" r="3.6" fill="#111827"/><circle cx="100" cy="55" r="2.2" fill="#111827"/><circle cx="82" cy="57" r="2" fill="#111827"/><circle cx="118" cy="57" r="2" fill="#111827"/>'
+  +(mood==="sly"?'<path d="M82 52l14 5M118 52l-14 5" stroke="#14532d" stroke-width="3.6" stroke-linecap="round"/><path d="M93 77q8 5 15-1" stroke="#7c2d12" fill="none" stroke-width="2.4" stroke-linecap="round"/>':'')
+  +'<path d="M88 84h24l-3 7h-18z" fill="#111827"/><rect x="94" y="86" width="5" height="9" fill="#fff" stroke="#111827" stroke-width="1"/><rect x="101" y="86" width="5" height="9" fill="#fff" stroke="#111827" stroke-width="1"/></svg>';
+}
+const BPAIRS=[
+ {b:"Sprzeciw! Uczeń popełnił błąd. Poprawnie: „{ans}”. Dowód nr 1!",c:"Dowód nr 1 to jedna literka, Panie Prokuratorze. Mój klient miał ciężki dzień — a Pan nie ma nawet kolan.",r:"Koguty mają kolana! Tylko pod piórami!"},
+ {b:"To przestępstwo gramatyczne pierwszego stopnia!",c:"Pierwszego stopnia? Pan by i przecinek wsadził za kratki… z pierzem.",r:"Kto to widział, żeby pająk pouczał prokuratora!"},
+ {b:"Kodeks Kogucich Praw jasno stwierdza: błąd to błąd.",c:"Kodeks Kogucich Praw to dwie kartki gdakania. Mój klient ma osiem nóg i każda się uczy.",r:"Dwie kartki?! To lektura obowiązkowa!"},
+ {b:"Wnoszę o dożywotnie powtórki!",c:"Dożywotnie? Proszę o karę łagodniejszą: jedna herbata i jeszcze jedna próba.",r:"Herbata nie jest przewidziana w Kodeksie… no dobrze, niech będzie."},
+ {b:"Dowód winy: odpowiedź niezgodna z gramatyką!",c:"A mój dowód jest taki, że Pan ma jeden argument: krzyczeć „sprzeciw”.",r:"SPRZECIW! …no właśnie."},
+ {b:"Uczeń nie zna odmiany! Hańba!",c:"Hańba to nosić żabot w kolorze szczawiu. Mój klient tylko się pomylił.",r:"To kolor sprawiedliwości! Szczaw sprawiedliwości."},
+ {b:"Wnoszę o ukaranie za nieuwagę!",c:"Nieuwagę? Pan Prokurator pół rozprawy gdacze do siebie.",r:"To nie gdakanie, to ekspertyza."},
+ {b:"Błąd jest błędem, nawet gdy uczeń ma dobre intencje.",c:"Intencje to okoliczność łagodząca, Wysoki Kogucie. Art. 8 Kodeksu Pająków: ośmiu wolno więcej.",r:"Pająków nie obowiązuje żaden kodeks!"},
+ {b:"Zero tolerancji dla błędów!",c:"Zero? Chyba pierwszy raz widzi Pan kogoś, kto się uczy.",r:"Widziałem. Dwa razy. Nie polubiłem."},
+ {b:"Uczeń ma tylko jedną drogę: poprawić się!",c:"Zgoda! Właśnie to mój klient zaraz zrobi. Proszę o przerwę na kawę.",r:"Kawa dla koguta? Tylko bezkofeinowa."}
+];
 function balStrip(L,ex,chk,rs){
   const k=lessonKind(L);if(!k)return"";
-  const key=(chk?(rs.ok?"ok":"bad"):"ask")+(k==="test"?"Test":"Gram"),seed=(ex.id||"")+"|"+L.i+"|"+key;
-  const line=qpick(BQ[key],seed).replace("{n}",L.i+1);
+  const bad=chk&&!rs.ok,key=(chk?(rs.ok?"ok":"bad"):"ask")+(k==="test"?"Test":"Gram"),seed=(ex.id||"")+"|"+L.i+"|"+key;
+  const pr=bad?qpick(ex.answer?BPAIRS:BPAIRS.slice(1),seed):null;
+  const line=bad?pr.b.replace("{ans}",ex.answer||""):qpick(BQ[key],seed).replace("{n}",L.i+1);
   const mood=chk?(rs.ok?"smug":"angry"):"stern";
-  return'<div class="row c nw" style="margin:2px 0 14px"><div style="flex:none">'+baltazar(mood,58)+'</div><div class="fb'+(chk&&rs.ok?" correct":"")+'" style="flex:3;margin:0"><b>Baltazar'+(k==="test"?", Pan Prokurator":"")+':</b> '+esc(line)+'</div></div>';
+  let h='<div class="row c nw" style="margin:2px 0 14px"><div style="flex:none" data-act="balTap">'+baltazar(mood,58)+'</div><div class="fb'+(chk&&rs.ok?" correct":"")+'" style="flex:3;margin:0"><b>Prokurator Baltazar:</b> '+esc(line)+'</div></div>';
+  if(bad)h+='<div class="cwin"><div class="bar"><span>🕷️ Obrona</span><span>adwokat Chromcia</span></div><div class="bd"><div style="flex:none" data-act="chromTap">'+chromcia("sly",70)+'</div><div><b>Chromcia:</b> '+esc(pr.c)+'<div class="mut" style="margin-top:6px">🐓 Prokurator Baltazar: '+esc(pr.r)+'</div></div></div></div>';
+  return h;
+}
+function balSfx(ok){
+  if(!lessonKind(S.les))return;
+  if(ok)setTimeout(()=>sfx("bal"),260);
+  else{setTimeout(()=>sfx("balAngry"),260);setTimeout(()=>sfx("spider"),1500)}
 }
 function balIntro(L){
   const k=lessonKind(L);if(!k||L.ci!==0)return"";
@@ -380,6 +418,16 @@ const mascotHtml=(mood,size,extra)=>'<div class="mascot" data-act="crow" '+(extr
 let AC=null,SND=localStorage.getItem("snd")!=="0";
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==="suspended")AC.resume();return AC}
 function tone(f,t0,d,type,v,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.05)}
+function cluck(t0,f,d,v,q){
+  const a=ac();if(!a)return;const t=a.currentTime+t0,r=q||.55,o=a.createOscillator(),o2=a.createOscillator(),fl=a.createBiquadFilter(),g=a.createGain();
+  o.type="sawtooth";o2.type="square";
+  o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*r,t+d);
+  o2.frequency.setValueAtTime(f*1.5,t);o2.frequency.exponentialRampToValueAtTime(f*1.5*r,t+d);
+  fl.type="bandpass";fl.frequency.setValueAtTime(1150,t);fl.frequency.exponentialRampToValueAtTime(620,t+d);fl.Q.value=2.6;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.11,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(a.destination);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);
+}
+const CLUCKS=[[[0,520,.09],[.14,500,.09],[.28,480,.1],[.46,440,.3]],[[0,420,.07],[.11,560,.07],[.24,430,.07],[.36,610,.14],[.56,380,.32]],[[0,480,.08],[.12,470,.08],[.24,500,.08],[.36,460,.08],[.52,520,.28]]];
 function sfx(n,k){
   if(!SND)return;
   try{switch(n){
@@ -395,6 +443,9 @@ function sfx(n,k){
     case"recstop":tone(1175,0,.08,"sine",.1);tone(880,.09,.1,"sine",.1);break;
     case"ring":[0,.4].forEach(o=>{tone(900,o,.12,"square",.05);tone(700,o+.14,.12,"square",.05)});break;
     case"hang":tone(320,0,.28,"sawtooth",.06,180);break;
+    case"bal":(CLUCKS[Math.floor(Math.random()*CLUCKS.length)]).forEach(c=>cluck(c[0],c[1],c[2],.1));break;
+    case"balAngry":[[0,330,.18],[.22,300,.2],[.5,250,.5]].forEach(c=>cluck(c[0],c[1],c[2],.14,.5));break;
+    case"spider":[0,.07,.14].forEach(o=>tone(2300,o,.03,"square",.035));tone(1300,.26,.16,"sine",.06,2400);break;
     case"crow":tone(420,0,.16,"sawtooth",.05,760);tone(760,.17,.2,"sawtooth",.05,520);tone(520,.4,.4,"sawtooth",.05,330);break;
   }}catch(e){}
 }
@@ -517,7 +568,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v16</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v17</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -526,7 +577,7 @@ function navBar(){
   return '<div class="bar">'+items.map(i=>i[0]==="sep"?'<span class="sep"></span>':'<button class="'+(cur===i[0]?"on ":"")+(i[0]==="path"?"course":"")+'" data-act="nav" data-id="'+i[0]+'"><i>'+i[1]+'</i>'+i[2]+'</button>').join("")+'</div>';
 }
 function vHome(){
-  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v16</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
+  return '<div class="top"><div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v17</span></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="card glow"><h2>Ucz się języków przez muzykę 🎶</h2><div class="mut">Piosenki, słówka, gramatyka i osobisty nauczyciel AI w jednym miejscu.</div></div><div class="hero"><div class="card" data-act="pickStudent"><div class="em">🎧</div><h3>Uczeń</h3><div class="mut">Wymaga PIN-u</div></div><div class="card" data-act="pickTeacher"><div class="em">🎓</div><h3>Nauczyciel</h3><div class="mut">Wymaga PIN-u</div></div></div>';
 }
 function vPicker(){
   return '<div class="top"><div class="logo">Singlish</div><button class="btn sec sm" data-act="switch">Zmień rolę</button></div><div class="card"><h2>Kto się dziś uczy?</h2>'+(S.students.length?S.students.map(s=>'<div class="task" data-act="chooseStu" data-id="'+s.id+'" style="cursor:pointer"><div class="ti">'+s.emoji+'</div><div class="tb"><b>'+esc(s.name)+'</b><div class="mut">'+langOf(s).flag+' '+langOf(s).n+' · Poziom '+lvlOf(s)+' · '+xpOf(s.id)+' XP</div></div></div>').join(""):'<div class="mut">Nie ma jeszcze żadnych uczniów. Wejdź jako Nauczyciel → Uczniowie i dodaj profil ucznia.</div>')+'</div>';
@@ -975,6 +1026,7 @@ async function openLesson(u,l){
 const teachHtml=c=>'<div class="card glow"><h2 style="margin-top:0">'+esc(c.title)+'</h2>'+(c.body?(c.tap?'<div style="font-size:17px;line-height:1.8">'+wordsHtml(c.body)+'</div><div class="row nw" style="margin-top:10px"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'">🔊 Przeczytaj na głos</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.body.slice(0,700))+'" data-slow="1">🐢</button></div><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć tłumaczenie.</div>':'<div style="font-size:16px;line-height:1.65;white-space:pre-line">'+esc(c.body)+'</div>'):'')+(c.link?'<div style="margin-top:10px"><a style="color:var(--b)" target="_blank" rel="noopener" href="'+esc(c.link.url)+'">'+esc(c.link.label)+'</a></div>'+(S.les&&S.les.side==="news"?'<div style="margin-top:10px"><button class="chip" data-act="newsOther">🔄 Inny artykuł</button></div>':''):'')+(c.examples&&c.examples.length?'<div style="margin-top:12px">'+c.examples.map(e=>'<div class="fb correct row c nw"><div style="flex:3"><div style="font-size:17px;line-height:1.6">'+wordsHtml(e.t)+'</div><div class="mut">'+esc(e.pl)+(e.pron?' · 🗣️ '+esc(e.pron):'')+'</div></div><button class="btn sec sm" data-act="sayw" data-w="'+esc(e.t)+'" style="flex:none">🔊</button></div>').join("")+'</div>':'')+(c.words&&c.words.length?'<table style="margin-top:10px">'+c.words.map(w=>'<tr><td><b class="w" data-act="wordp" data-w="'+esc(w.w)+'">'+esc(w.w)+'</b></td><td>'+esc(w.pl)+(w.g?'<div class="mut">'+esc(w.g)+'</div>':'')+'</td><td class="mut">'+esc(w.pron||"")+'</td><td style="text-align:right"><button class="btn sec sm" data-act="sayw" data-w="'+esc(w.w)+'">🔊</button></td></tr>').join("")+'</table><div class="mut" style="margin-top:6px">Dotknij słowa, żeby zobaczyć szczegóły wymowy.</div>':'')+'</div>';
 function startLesson(){
   const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);
+  if(lessonKind(L))setTimeout(()=>sfx("bal"),180);
 }
 function evalEx(ex,st,val){
   const accept=[ex.answer,...(ex.alt||[])].map(norm);
@@ -995,7 +1047,7 @@ function lessonView(){
   const L=S.les;
   const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="lesTeach">📖</button><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
   if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:80px">'+mascotHtml("talk",120)+'<h3>Puszek przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
-  if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none">'+(lessonKind(L)?baltazar("stern",64):mascotHtml("talk",64))+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+balIntro(L)+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
+  if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none"'+(lessonKind(L)?' data-act="balTap"':'')+'>'+(lessonKind(L)?baltazar("stern",64):mascotHtml("talk",64))+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+balIntro(L)+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
   if(L.phase==="video")return videoView();
   if(L.phase==="win"){
     const acc=Math.round(100*(L.log.filter(x=>x.status==="correct").length)/Math.max(1,L.log.length));
@@ -1045,7 +1097,7 @@ function lesCheck(){
   const r=evalEx(ex,st,val);
   L.checked=true;L.res=r;L.log.push({id:ex.id,answer:ex.answer||"",given:r.given||"",status:r.ok?"correct":"wrong",typo:!!r.typo});
   if(r.ok){L.doneCount++;if(r.typo)noteWrong(ex)}else lesWrong(ex);
-  sfx(r.ok?"ok":"bad");
+  sfx(r.ok?"ok":"bad");balSfx(r.ok);
   render(true);
 }
 
@@ -1952,6 +2004,8 @@ document.addEventListener("click",async e=>{
       case"cwDel":if(confirm("Usunąć to słowo ze słownika kursu?")){await deleteDoc(doc(db,"cwords",id));closeSheet();render(true)}break;
       case"addcw":{const d=S.tmp.sheetD;if(d){const e0=(d.examples||[])[0]||{};await addCWords([{w:d.word,pl:d.pl,pron:d.pronPl,g:d.pos,ex:e0.en||"",ex_pl:e0.pl||"",ctx:d.note||""}],"podgląd słowa");toast("Dodano do powtórek kursu ✓");closeSheet()}break}
       case"insChar":{const t=$("#lin")||$("#sin")||$("#ctext");if(t&&!t.disabled){const a=t.selectionStart!=null?t.selectionStart:t.value.length,b2=t.selectionEnd!=null?t.selectionEnd:a,ch=el.dataset.ch||"";t.value=t.value.slice(0,a)+ch+t.value.slice(b2);const p=a+ch.length;t.focus();try{t.setSelectionRange(p,p)}catch(e){}}break}
+      case"balTap":sfx("bal");break;
+      case"chromTap":sfx("spider");break;
       case"flagEx":await flagExercise();break;
       case"lesRetry":{const L=S.les;L.queue=L.base.map(e=>({...e}));L.i=0;L.hearts=5;L.mistakes=0;L.total=L.queue.length;L.doneCount=0;L.log=[];L.t0=Date.now();L.phase="run";L.checked=false;L.res=null;L.st=newSt(L.queue[0]);render(true);break}
       case"lesDone":stopPlay();S.page="path";S.les=null;render(true);window.scrollTo(0,0);break;
