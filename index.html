@@ -450,7 +450,7 @@ function lessonScore(L){
 function lvCheck(){
   if(S.role!=="student"||!S.sid)return;
   const lv=levelOf(totalXp(S.sid)).lv,k="lv_"+S.sid,old=Number(localStorage.getItem(k)||0);
-  if(lv>old){localStorage.setItem(k,String(lv));if(old>0&&S.paths.length){sfx("win");toast("🎉 Awans! Poziom "+lv+" — "+lvTitle(lv))}}
+  if(lv>old){localStorage.setItem(k,String(lv));if(old>0&&S.paths.length){sfx("levelup");toast("🎉 Awans! Poziom "+lv+" — "+lvTitle(lv))}}
 }
 function xpHelpCard(){
   return'<div class="card"><h3>❓ Jak działa XP i gwiazdki</h3><div class="mut"><b>XP</b> to punkty doświadczenia. Dostajesz je za naukę: 2 XP za każdą poprawną odpowiedź w kursie (1 XP, gdy poprawisz się po błędzie), 3 XP za każdą gwiazdkę, 5 XP za pierwsze ukończenie lekcji, a także za powtórki słówek, rozmowy i zadania od nauczyciela (1 XP za każde 20 punktów).<br><br><b>Poziomy 1–100:</b> pasek pokazuje, ile XP brakuje do kolejnego poziomu. Im wyższy poziom, tym więcej XP trzeba zebrać: z poziomu 1 na 2 — '+lvCost(1)+' XP, z 10 na 11 — '+lvCost(10)+' XP, z 50 na 51 — '+lvCost(50)+' XP, z 99 na 100 — '+lvCost(99)+' XP.<br><br><b>Gwiazdki (0–5)</b> zależą od tego, ile ćwiczeń zrobiłeś dobrze za pierwszym razem: 0% = ☆☆☆☆☆ (wściekły kogut 😤), do 39% = 1★, 40–64% = 2★, 65–84% = 3★, 85–99% = 4★, wszystko dobrze = 5★ (dumny kogut z kciukiem w górę 👍).</div></div>';
