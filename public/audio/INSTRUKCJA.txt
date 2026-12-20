@@ -1,0 +1,20 @@
+SINGLISH — ROCK / MODERN AUDIO PACK 1.0
+
+14 oryginalnych plików WAV stereo, 44.1 kHz, 16-bit. Styl: nowoczesny rock-pop, mocniejsze gitarowe akcenty i perkusja, ale bez agresywnego alarmowego brzmienia.
+
+01_poprawna_odpowiedz.wav — poprawna odpowiedź
+02_bledna_odpowiedz.wav — błędna odpowiedź, miękki niski akcent
+03_klik.wav — kliknięcie ważnego przycisku
+04_podpowiedz.wav — pokazanie podpowiedzi
+05_gwiazdka.wav — zdobycie gwiazdki
+06_seria_poprawnych_rock.wav — combo / seria poprawnych odpowiedzi
+07_lekcja_ukonczona_anthem.wav — ukończenie lekcji
+08_awans_poziom_rock_fanfare.wav — awans na nowy poziom
+09_odblokowanie.wav — odblokowanie funkcji lub nagrody
+10_powiadomienie.wav — zwykłe powiadomienie
+11_nagrywanie_start.wav — rozpoczęcie nagrywania
+12_nagrywanie_stop.wav — koniec nagrywania
+13_kogut_powitanie.wav — radosne powitanie koguta
+14_muzyka_tla_rock_pop_loop.wav — 12-sekundowa instrumentalna pętla tła do cichego zapętlenia
+
+Nie zmienia to kodu projektu. Pliki dodajesz samodzielnie. Muzyka tła powinna grać dużo ciszej niż efekty. Melodie ukończenia lekcji i awansu stosuj rzadko, aby zachowały wyjątkowość.
