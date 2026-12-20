@@ -1,0 +1,10 @@
+# systemowe
+.DS_Store
+Thumbs.db
+
+# kopie robocze tworzone przy wielokrotnym pobieraniu, np. "plik (1).js"
+* ([0-9]).*
+
+# zależności i logi
+node_modules/
+*.log
