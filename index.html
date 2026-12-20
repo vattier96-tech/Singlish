@@ -466,7 +466,7 @@ let AC=null,SND=localStorage.getItem("snd")!=="0";
 const SFX_FILES={tap:"03_klik.wav",pop:"04_podpowiedz.wav",ok:"01_poprawna_odpowiedz.wav",bad:"02_bledna_odpowiedz.wav",star:"05_gwiazdka.wav",record:"06_seria_poprawnych_rock.wav",win:"07_lekcja_ukonczona_anthem.wav",rec:"11_nagrywanie_start.wav",recstop:"12_nagrywanie_stop.wav",bal:"13_kogut_powitanie.wav"};
 let MUSIC_ON=localStorage.getItem("music")!=="0",BG_MUSIC=null;
 const activeSfx=[];
-function playSfxFile(name){const file=SFX_FILES[name];if(!file)return false;try{const a=new Audio("./public/audio/"+file);a.preload="auto";a.volume=name==="record"||name==="win"?.82:.68;activeSfx.push(a);a.addEventListener("ended",()=>{const i=activeSfx.indexOf(a);if(i>=0)activeSfx.splice(i,1)});a.play().catch(()=>{});return true}catch(e){return false}}
+function playSfxFile(name){const file=SFX_FILES[name];if(!file)return false;try{const a=new Audio("./public/audio/"+file);a.preload="auto";a.volume=(name==="record"||name==="win")?0.82:0.68;activeSfx.push(a);a.addEventListener("ended",()=>{const i=activeSfx.indexOf(a);if(i>=0)activeSfx.splice(i,1)});a.play().catch(()=>{});return true}catch(e){return false}}
 function toggleMusic(){MUSIC_ON=!MUSIC_ON;localStorage.setItem("music",MUSIC_ON?"1":"0");if(MUSIC_ON){try{if(!BG_MUSIC){BG_MUSIC=new Audio("./public/audio/14_muzyka_tla_rock_pop_loop.wav");BG_MUSIC.loop=true;BG_MUSIC.volume=.22}BG_MUSIC.play().catch(()=>{MUSIC_ON=false;localStorage.setItem("music","0");render(true)})}catch(e){MUSIC_ON=false}}else if(BG_MUSIC){BG_MUSIC.pause();BG_MUSIC.currentTime=0}render(true)}
 
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==="suspended")AC.resume();return AC}
