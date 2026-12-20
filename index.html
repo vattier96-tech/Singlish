@@ -450,7 +450,7 @@ function lessonScore(L){
 function lvCheck(){
   if(S.role!=="student"||!S.sid)return;
   const lv=levelOf(totalXp(S.sid)).lv,k="lv_"+S.sid,old=Number(localStorage.getItem(k)||0);
-  if(lv>old){localStorage.setItem(k,String(lv));if(old>0&&S.paths.length){sfx("win");toast("🎉 Awans! Poziom "+lv+" — "+lvTitle(lv))}}
+  if(lv>old){localStorage.setItem(k,String(lv));if(old>0&&S.paths.length){sfx("levelup");toast("🎉 Awans! Poziom "+lv+" — "+lvTitle(lv))}}
 }
 function xpHelpCard(){
   return'<div class="card"><h3>❓ Jak działa XP i gwiazdki</h3><div class="mut"><b>XP</b> to punkty doświadczenia. Dostajesz je za naukę: 2 XP za każdą poprawną odpowiedź w kursie (1 XP, gdy poprawisz się po błędzie), 3 XP za każdą gwiazdkę, 5 XP za pierwsze ukończenie lekcji, a także za powtórki słówek, rozmowy i zadania od nauczyciela (1 XP za każde 20 punktów).<br><br><b>Poziomy 1–100:</b> pasek pokazuje, ile XP brakuje do kolejnego poziomu. Im wyższy poziom, tym więcej XP trzeba zebrać: z poziomu 1 na 2 — '+lvCost(1)+' XP, z 10 na 11 — '+lvCost(10)+' XP, z 50 na 51 — '+lvCost(50)+' XP, z 99 na 100 — '+lvCost(99)+' XP.<br><br><b>Gwiazdki (0–5)</b> zależą od tego, ile ćwiczeń zrobiłeś dobrze za pierwszym razem: 0% = ☆☆☆☆☆ (wściekły kogut 😤), do 39% = 1★, 40–64% = 2★, 65–84% = 3★, 85–99% = 4★, wszystko dobrze = 5★ (dumny kogut z kciukiem w górę 👍).</div></div>';
@@ -463,6 +463,12 @@ function roosterExtra(mood){
 const mascotHtml=(mood,size,extra)=>'<div class="mascot" data-act="crow" '+(extra||"")+'>'+rooster(mood,size)+'</div>';
 
 let AC=null,SND=localStorage.getItem("snd")!=="0";
+const SFX_FILES={tap:"03_klik.wav",pop:"04_podpowiedz.wav",ok:"01_poprawna_odpowiedz.wav",bad:"02_bledna_odpowiedz.wav",star:"05_gwiazdka.wav",record:"06_seria_poprawnych_rock.wav",win:"07_lekcja_ukonczona_anthem.wav",levelup:"08_awans_poziom_rock_fanfare.wav",unlock:"09_odblokowanie.wav",notification:"10_powiadomienie.wav",rec:"11_nagrywanie_start.wav",recstop:"12_nagrywanie_stop.wav",bal:"13_kogut_powitanie.wav"};
+let MUSIC_ON=false,BG_MUSIC=null;
+const activeSfx=[];
+function playSfxFile(name){const file=SFX_FILES[name];if(!file)return false;try{const a=new Audio("./public/audio/"+file);a.preload="auto";a.volume=(name==="record"||name==="win")?0.82:0.68;activeSfx.push(a);a.addEventListener("ended",()=>{const i=activeSfx.indexOf(a);if(i>=0)activeSfx.splice(i,1)});a.play().catch(()=>{});return true}catch(e){return false}}
+function toggleMusic(){MUSIC_ON=!MUSIC_ON;localStorage.setItem("music",MUSIC_ON?"1":"0");if(MUSIC_ON){try{if(!BG_MUSIC){BG_MUSIC=new Audio("./public/audio/14_muzyka_tla_rock_pop_loop.wav");BG_MUSIC.loop=true;BG_MUSIC.volume=.22}BG_MUSIC.play().catch(()=>{MUSIC_ON=false;localStorage.setItem("music","0");render(true)})}catch(e){MUSIC_ON=false}}else if(BG_MUSIC){BG_MUSIC.pause();BG_MUSIC.currentTime=0}render(true)}
+
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==="suspended")AC.resume();return AC}
 function tone(f,t0,d,type,v,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.05)}
 function cluck(t0,f,d,v,q){
@@ -477,6 +483,7 @@ function cluck(t0,f,d,v,q){
 const CLUCKS=[[[0,520,.09],[.14,500,.09],[.28,480,.1],[.46,440,.3]],[[0,420,.07],[.11,560,.07],[.24,430,.07],[.36,610,.14],[.56,380,.32]],[[0,480,.08],[.12,470,.08],[.24,500,.08],[.36,460,.08],[.52,520,.28]]];
 function sfx(n,k){
   if(!SND)return;
+  if(playSfxFile(n))return;
   try{switch(n){
     case"tap":tone(540,0,.05,"sine",.05);break;
     case"pop":tone(700,0,.09,"sine",.08,1000);break;
@@ -496,7 +503,7 @@ function sfx(n,k){
     case"crow":tone(420,0,.16,"sawtooth",.05,760);tone(760,.17,.2,"sawtooth",.05,520);tone(520,.4,.4,"sawtooth",.05,330);break;
   }}catch(e){}
 }
-const stopSnd=()=>{SND=!SND;localStorage.setItem("snd",SND?"1":"0");if(SND)sfx("ok")};
+const stopSnd=()=>{SND=!SND;localStorage.setItem("snd",SND?"1":"0");if(!SND){activeSfx.forEach(a=>{a.pause();a.currentTime=0});activeSfx.length=0}else sfx("ok")};
 
 let VOICES=[];
 function loadVoices(){if(window.speechSynthesis)VOICES=speechSynthesis.getVoices()||[]}
@@ -615,7 +622,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v20</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v20</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="music" title="Muzyka w tle">'+(MUSIC_ON?"♫":"♫̸")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -2097,6 +2104,7 @@ document.addEventListener("click",async e=>{
       case"mic":await micToggle(el.dataset.k,el.dataset.id);break;
       case"voiceTest":speakText(S.pron&&S.pron.lines[0]?S.pron.lines[0]:"Hello, this is a test.");break;
       case"snd":stopSnd();render(true);break;
+      case"music":toggleMusic();break;
       case"crow":sfx("crow");break;
       case"lesAsk":S.tmp.asst=[];await askAsst("Wyjaśnij mi to ćwiczenie: dlaczego poprawna odpowiedź to „"+(S.les.queue[S.les.i].answer||"")+"”? Powiedz krótko, na co zwrócić uwagę.");break;
       case"asstSend":{const q=($("#ain").value||"").trim();if(q)await askAsst(q);break}

@@ -309,7 +309,7 @@ function lessonScore(L){
 function lvCheck(){
   if(S.role!=="student"||!S.sid)return;
   const lv=levelOf(totalXp(S.sid)).lv,k="lv_"+S.sid,old=Number(localStorage.getItem(k)||0);
-  if(lv>old){localStorage.setItem(k,String(lv));if(old>0&&S.paths.length){sfx("win");toast("🎉 Awans! Poziom "+lv+" — "+lvTitle(lv))}}
+  if(lv>old){localStorage.setItem(k,String(lv));if(old>0&&S.paths.length){sfx("levelup");toast("🎉 Awans! Poziom "+lv+" — "+lvTitle(lv))}}
 }
 function xpHelpCard(){
   return'<div class="card"><h3>❓ Jak działa XP i gwiazdki</h3><div class="mut"><b>XP</b> to punkty doświadczenia. Dostajesz je za naukę: 2 XP za każdą poprawną odpowiedź w kursie (1 XP, gdy poprawisz się po błędzie), 3 XP za każdą gwiazdkę, 5 XP za pierwsze ukończenie lekcji, a także za powtórki słówek, rozmowy i zadania od nauczyciela (1 XP za każde 20 punktów).<br><br><b>Poziomy 1–100:</b> pasek pokazuje, ile XP brakuje do kolejnego poziomu. Im wyższy poziom, tym więcej XP trzeba zebrać: z poziomu 1 na 2 — '+lvCost(1)+' XP, z 10 na 11 — '+lvCost(10)+' XP, z 50 na 51 — '+lvCost(50)+' XP, z 99 na 100 — '+lvCost(99)+' XP.<br><br><b>Gwiazdki (0–5)</b> zależą od tego, ile ćwiczeń zrobiłeś dobrze za pierwszym razem: 0% = ☆☆☆☆☆ (wściekły kogut 😤), do 39% = 1★, 40–64% = 2★, 65–84% = 3★, 85–99% = 4★, wszystko dobrze = 5★ (dumny kogut z kciukiem w górę 👍).</div></div>';
@@ -321,7 +321,7 @@ function roosterExtra(mood){
 }
 const mascotHtml=(mood,size,extra)=>'<div class="mascot" data-act="crow" '+(extra||"")+'>'+rooster(mood,size)+'</div>';
 
-let AC=null,SND=localStorage.getItem("snd")!=="0";
+let AC=null,SND=localStorage.getItem("snd")!=="0",MUSIC=false;
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==="suspended")AC.resume();return AC}
 function tone(f,t0,d,type,v,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.05)}
 function cluck(t0,f,d,v,q){
@@ -334,26 +334,33 @@ function cluck(t0,f,d,v,q){
   o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(a.destination);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);
 }
 const CLUCKS=[[[0,520,.09],[.14,500,.09],[.28,480,.1],[.46,440,.3]],[[0,420,.07],[.11,560,.07],[.24,430,.07],[.36,610,.14],[.56,380,.32]],[[0,480,.08],[.12,470,.08],[.24,500,.08],[.36,460,.08],[.52,520,.28]]];
+const SFX_FILES={tap:"03_klik.wav",pop:"04_podpowiedz.wav",ok:"01_poprawna_odpowiedz.wav",bad:"02_bledna_odpowiedz.wav",star:"05_gwiazdka.wav",record:"06_seria_poprawnych_rock.wav",win:"07_lekcja_ukonczona_anthem.wav",levelup:"08_awans_poziom_rock_fanfare.wav",unlock:"09_odblokowanie.wav",notification:"10_powiadomienie.wav",rec:"11_nagrywanie_start.wav",recstop:"12_nagrywanie_stop.wav",bal:"13_kogut_powitanie.wav"};
+const SFX_CACHE={};
+function playClip(file,volume){
+  let base=SFX_CACHE[file];if(!base){base=new Audio("/audio/"+file);SFX_CACHE[file]=base}
+  const a=base.cloneNode();a.volume=volume==null ? .82 : volume;a.play().catch(()=>{});
+}
+const MUSIC_AUDIO=new Audio("/audio/14_muzyka_tla_rock_pop_loop.wav");
+MUSIC_AUDIO.loop=true;MUSIC_AUDIO.volume=.16;MUSIC_AUDIO.preload="none";
+function toggleMusic(){
+  MUSIC=!MUSIC;
+  if(MUSIC){const p=MUSIC_AUDIO.play();if(p&&p.catch)p.catch(()=>{MUSIC=false;toast("Nie udało się uruchomić muzyki. Spróbuj ponownie.");render(true)})}
+  else{MUSIC_AUDIO.pause();MUSIC_AUDIO.currentTime=0}
+  toast(MUSIC?"Muzyka w tle włączona":"Muzyka w tle wyłączona");render(true);
+}
 function sfx(n,k){
   if(!SND)return;
-  try{switch(n){
-    case"tap":tone(540,0,.05,"sine",.05);break;
-    case"pop":tone(700,0,.09,"sine",.08,1000);break;
-    case"ok":tone(660,0,.12,"triangle",.14);tone(880,.1,.2,"triangle",.14);break;
-    case"bad":tone(230,0,.28,"sawtooth",.07,150);break;
-    case"star":tone(660+(k||0)*110,0,.18,"triangle",.13);break;
-    case"win":[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.22,"triangle",.13));break;
-    case"record":[523,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.2,"square",.07));break;
-    case"fail":[392,330,262].forEach((f,i)=>tone(f,i*.18,.3,"sine",.12));break;
-    case"rec":tone(880,0,.08,"sine",.1);tone(1175,.09,.1,"sine",.1);break;
-    case"recstop":tone(1175,0,.08,"sine",.1);tone(880,.09,.1,"sine",.1);break;
-    case"ring":[0,.4].forEach(o=>{tone(900,o,.12,"square",.05);tone(700,o+.14,.12,"square",.05)});break;
-    case"hang":tone(320,0,.28,"sawtooth",.06,180);break;
-    case"bal":(CLUCKS[Math.floor(Math.random()*CLUCKS.length)]).forEach(c=>cluck(c[0],c[1],c[2],.1));break;
-    case"balAngry":[[0,330,.18],[.22,300,.2],[.5,250,.5]].forEach(c=>cluck(c[0],c[1],c[2],.14,.5));break;
-    case"spider":[0,.07,.14].forEach(o=>tone(2300,o,.03,"square",.035));tone(1300,.26,.16,"sine",.06,2400);break;
-    case"crow":tone(420,0,.16,"sawtooth",.05,760);tone(760,.17,.2,"sawtooth",.05,520);tone(520,.4,.4,"sawtooth",.05,330);break;
-  }}catch(e){}
+  try{
+    if(SFX_FILES[n]){playClip(SFX_FILES[n],n==="tap" ? .38 : n==="bad" ? .68 : .82);return}
+    switch(n){
+      case"fail":[392,330,262].forEach((f,i)=>tone(f,i*.18,.3,"sine",.12));break;
+      case"ring":[0,.4].forEach(o=>{tone(900,o,.12,"square",.05);tone(700,o+.14,.12,"square",.05)});break;
+      case"hang":tone(320,0,.28,"sawtooth",.06,180);break;
+      case"balAngry":[[0,330,.18],[.22,300,.2],[.5,250,.5]].forEach(c=>cluck(c[0],c[1],c[2],.14,.5));break;
+      case"spider":[0,.07,.14].forEach(o=>tone(2300,o,.03,"square",.035));tone(1300,.26,.16,"sine",.06,2400);break;
+      case"crow":tone(420,0,.16,"sawtooth",.05,760);tone(760,.17,.2,"sawtooth",.05,520);tone(520,.4,.4,"sawtooth",.05,330);break;
+    }
+  }catch(e){}
 }
 const stopSnd=()=>{SND=!SND;localStorage.setItem("snd",SND?"1":"0");if(SND)sfx("ok")};
 
@@ -474,7 +481,7 @@ function top(){
   const st=S.role==="student"?me():null;
   const sub=["dict","review","grammar","translate","pron","tutor","vocab","cchat"].includes(S.page)||S.tstu;
   const back=(S.role==="student"&&sub)?'<button class="btn sec sm" data-act="back">←</button>':(S.role==="teacher"&&S.tstu&&S.tpage==="students"?'<button class="btn sec sm" data-act="tback">←</button>':'');
-  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v20</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+  return '<div class="top"><div class="row c" style="flex:none;gap:10px">'+back+'<div class="logo">Singlish <span style="font-size:11px;-webkit-text-fill-color:#9ba1c7">v20</span></div></div><div style="flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="pill">'+(S.role==="teacher"?"🎓 Nauczyciel":(st?st.emoji+" "+esc(st.name)+" "+langOf(st).flag:"🎧 Uczeń"))+'</span><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class=\"btn sec sm\" data-act="music">♫</button><button class="btn sec sm" data-act="switch">Zmień</button></div></div>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
 }
 function navBar(){
   const T=S.role==="teacher";
@@ -952,9 +959,9 @@ function lesWrong(ex){
 }
 function lessonView(){
   const L=S.les;
-  const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="lesTeach">📖</button><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
+  const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="lesTeach">📖</button><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class=\"btn sec sm\" data-act="music">♫</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
   if(L.phase==="loading")return'<div class="lw" style="text-align:center;padding-top:80px">'+mascotHtml("talk",120)+'<h3>Darek przygotowuje lekcję…</h3><div class="mut">'+esc(L.title)+'</div></div>';
-  if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none"'+(lessonKind(L)?' data-act="balTap"':'')+'>'+(lessonKind(L)?baltazar("stern",64):mascotHtml("talk",64))+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+balIntro(L)+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
+  if(L.phase==="teach"){const c=L.teach[L.ci],last=L.ci>=L.teach.length-1;return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*(L.ci+1)/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class=\"btn sec sm\" data-act="music">♫</button></div><div class="row c nw" style="margin-bottom:10px"><div style="flex:none"'+(lessonKind(L)?' data-act="balTap"':'')+'>'+(lessonKind(L)?baltazar("stern",64):mascotHtml("talk",64))+'</div><div class="mut">'+esc(L.title)+' · nauka '+(L.ci+1)+'/'+L.teach.length+'</div></div>'+balIntro(L)+teachHtml(c)+'</div><div class="lbot"><div class="row nw">'+(L.ci>0?'<button class="btn sec" data-act="teachPrev" style="flex:none">←</button>':'')+'<button class="btn" data-act="teachNext">'+(last?"Zaczynamy ćwiczenia!":"Dalej →")+'</button></div></div>'}
   if(L.phase==="video")return videoView();
   if(L.phase==="win"){
     const acc=L.acc!=null?L.acc:Math.round(100*(L.log.filter(x=>x.status==="correct").length)/Math.max(1,L.log.length));
@@ -1311,7 +1318,7 @@ async function startLessonVideo(){
 }
 function videoView(){
   const L=S.les,v=L.video||{};
-  return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*L.teach.length/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div><h2>🎬 Film do tej lekcji</h2>'+(v.id?'<div class="player"><div id="lyt"></div></div><div class="mut" style="margin-bottom:10px">'+esc(v.title||"")+' · '+esc(v.channel||"")+' · '+(v.lang==="pl"?"🇵🇱 po polsku":"🇬🇧 po angielsku (nie znalazłem polskiego)")+'</div>':'<div class="card"><div class="mut">'+(ytKey()?'Nie znalazłem pasującego filmu (ani po polsku, ani po angielsku).':'Dodaj klucz YouTube Data API w Ustawieniach nauczyciela, a Darek sam osadzi tu film.')+'</div>'+(v.query?'<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(v.query)+'">🔎 Szukaj na YouTube: '+esc(v.query)+'</a>':'')+'</div>')+((v.watch&&v.watch.length)?'<div class="card"><b>Na co zwrócić uwagę:</b>'+v.watch.map(w=>'<div class="mut">• '+esc(w)+'</div>').join("")+'</div>':'')+(v.id&&v.lang!=="pl"?'<div class="mut">Napisy po polsku: w odtwarzaczu kliknij ⚙ → Napisy → Tłumacz automatycznie (działa, jeśli film ma napisy).</div>':'')+'</div><div class="lbot"><button class="btn full" data-act="videoDone">Przejdź do ćwiczeń</button></div>';
+  return'<div class="lw"><div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*L.teach.length/(L.teach.length+1))+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class=\"btn sec sm\" data-act="music">♫</button></div><h2>🎬 Film do tej lekcji</h2>'+(v.id?'<div class="player"><div id="lyt"></div></div><div class="mut" style="margin-bottom:10px">'+esc(v.title||"")+' · '+esc(v.channel||"")+' · '+(v.lang==="pl"?"🇵🇱 po polsku":"🇬🇧 po angielsku (nie znalazłem polskiego)")+'</div>':'<div class="card"><div class="mut">'+(ytKey()?'Nie znalazłem pasującego filmu (ani po polsku, ani po angielsku).':'Dodaj klucz YouTube Data API w Ustawieniach nauczyciela, a Darek sam osadzi tu film.')+'</div>'+(v.query?'<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(v.query)+'">🔎 Szukaj na YouTube: '+esc(v.query)+'</a>':'')+'</div>')+((v.watch&&v.watch.length)?'<div class="card"><b>Na co zwrócić uwagę:</b>'+v.watch.map(w=>'<div class="mut">• '+esc(w)+'</div>').join("")+'</div>':'')+(v.id&&v.lang!=="pl"?'<div class="mut">Napisy po polsku: w odtwarzaczu kliknij ⚙ → Napisy → Tłumacz automatycznie (działa, jeśli film ma napisy).</div>':'')+'</div><div class="lbot"><button class="btn full" data-act="videoDone">Przejdź do ćwiczeń</button></div>';
 }
 
 let callTimer=null;
@@ -1490,7 +1497,7 @@ function srsView(){
   if(R.phase==="end")return'<div class="lw" style="text-align:center;padding-top:30px">'+mascotHtml(starMood(R.stars),120)+'<h1>Powtórka zakończona!</h1>'+starsHtml(R.stars)+'<div class="stats"><div class="stat"><b>'+R.ok+'/'+R.n+'</b><span>od razu dobrze</span></div><div class="stat"><b>'+mmss(R.secs)+'</b><span>czas</span></div><div class="stat"><b>+'+R.xp+'</b><span>XP</span></div></div><div class="mut">'+STAR_MSG[R.stars]+'</div>'+xpGainHtml(R.xpBefore||0,R.xp||0)+'<div class="mut">'+(R.next?'Kolejne słówka wrócą '+R.next+'. ':'')+(R.left?'Do powtórki zostało jeszcze: <b>'+R.left+'</b>.':'Na dziś wszystko powtórzone 🎉')+'</div></div><div class="lbot ok">'+(R.left&&R.mode!=="fav"?'<button class="btn sec full" data-act="srsStart" style="margin-bottom:8px">Powtórz kolejne</button>':'')+'<button class="btn full" data-act="srsClose">Wróć do kursu</button></div>';
   const k=R.cards[R.i],c=cwById(k.cid);
   if(!c)return'<div class="lw"><div class="mut">Brak słowa.</div></div><div class="lbot"><button class="btn full" data-act="srsNext">Dalej</button></div>';
-  const head='<div class="lh"><button class="btn sec sm" data-act="srsClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*R.i/R.cards.length)+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button></div>';
+  const head='<div class="lh"><button class="btn sec sm" data-act="srsClose">✕</button><div class="lbar"><i style="width:'+Math.round(100*R.i/R.cards.length)+'%"></i></div><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><button class=\"btn sec sm\" data-act="music">♫</button></div>';
   const chk=R.checked,rs=R.res||{},st=R.st;
   const sayRow='<div class="row nw" style="margin:8px 0;justify-content:center"><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.w)+'">🔊</button><button class="btn sec sm" data-act="sayw" data-w="'+esc(c.w)+'" data-slow="1">🐢</button></div>';
   let body="",bar="";
@@ -1956,6 +1963,7 @@ document.addEventListener("click",async e=>{
       case"mic":await micToggle(el.dataset.k,el.dataset.id);break;
       case"voiceTest":speakText(S.pron&&S.pron.lines[0]?S.pron.lines[0]:"Hello, this is a test.");break;
       case"snd":stopSnd();render(true);break;
+      case"music":toggleMusic();break;
       case"crow":sfx("crow");break;
       case"lesAsk":S.tmp.asst=[];await askAsst("Wyjaśnij mi to ćwiczenie: dlaczego poprawna odpowiedź to „"+(S.les.queue[S.les.i].answer||"")+"”? Powiedz krótko, na co zwrócić uwagę.");break;
       case"asstSend":{const q=($("#ain").value||"").trim();if(q)await askAsst(q);break}
