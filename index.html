@@ -1732,7 +1732,7 @@ async function pickSongs(code,lg,lvl,count,used,existing,A,extra){
   }
   return found;
 }
-const keysOk=()=>!!ytKey()&&!!(localStorage.getItem("gkey")||S.config.key);
+const keysOk=()=>!!ytKey()&&!!localStorage.getItem("gkey");
 const recentOf=ids=>S.attempts.filter(a=>ids.includes(a.studentId)).slice(-5).map(a=>a.title).join(", ");
 async function autoSongs(force){
   const A=autoCfg();if(!force&&!A.enabled)return;
