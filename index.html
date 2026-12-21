@@ -179,12 +179,11 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,cwords:[],songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,cwords:[],songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
 sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");sub("cwords","cwords");
-onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
 onSnapshot(doc(db,"settings","auto"),s=>{S.auto=s.data()||null;render()},fail);
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3200)};
@@ -224,9 +223,9 @@ function recalc(a,ov,adj){
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function aiCall(contents,json=true,system=""){
-  const k=localStorage.getItem("gkey")||S.config.key;
+  const k=localStorage.getItem("gkey");
   if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w Ustawieniach (na tym urządzeniu).");
-  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-3.5-flash-lite";
+  const m=localStorage.getItem("gmodel")||"gemini-3.5-flash-lite";
   const body={contents,generationConfig:{temperature:json?0.3:0.7}};
   if(json){body.generationConfig.responseMimeType="application/json";body.generationConfig.maxOutputTokens=16384}
   if(system)body.systemInstruction={parts:[{text:system}]};
@@ -1452,7 +1451,7 @@ async function openNews(){
   }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
 }
 
-const ytKey=()=>localStorage.getItem("ytkey")||S.config.ytKey||"";
+const ytKey=()=>localStorage.getItem("ytkey")||"";
 async function ytSearch(q,extra,n){
   const k=ytKey();if(!k)return null;
   const r=await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults="+(n||3)+"&q="+encodeURIComponent(q)+(extra||"")+"&key="+encodeURIComponent(k));
@@ -1879,8 +1878,8 @@ function tStuDetail(st){
   +'<div class="card"><h3>📄 Raport</h3><pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--mut)">'+esc(reportText(st))+'</pre><div class="row"><button class="btn sec" data-act="aiReport" data-id="'+st.id+'">✨ Raport opisowy AI</button><button class="btn sec" data-act="copyReport" data-id="'+st.id+'">Kopiuj</button></div></div><button class="btn danger full" data-act="delStu" data-id="'+st.id+'">Usuń ucznia</button>';
 }
 function tSettings(){
-  const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"";
-  return '<h2>Ustawienia</h2><div class="card"><h3>Klucz Gemini na tym urządzeniu</h3><div class="mut" style="margin-bottom:10px">Zapisany tylko w tej przeglądarce i używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny gemini-3.5-flash-lite)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><label>Klucz YouTube Data API (opcjonalny — filmy w kursie i piosenki od AI)</label><input id="d_yt" type="password" value="'+esc(localStorage.getItem("ytkey")||"")+'" placeholder="AIza..."><div class="row"><button class="btn" data-act="saveDev">Zapisz na urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h3>Klucz wspólny (w bazie)</h3><div class="mut" style="margin-bottom:10px">Używany na urządzeniach bez własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'"><label>Model</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><label>Klucz YouTube Data API</label><input id="s_yt" type="password" value="'+esc(S.config.ytKey||"")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>'+plannerCard()+autoCard()+'<div class="card"><h3>Jak zdobyć klucz YouTube Data API</h3><div class="mut">1) console.cloud.google.com → nowy projekt. 2) „APIs &amp; Services” → „Library” → „YouTube Data API v3” → Włącz. 3) „Credentials” → „Create credentials” → „API key”. 4) W ograniczeniach klucza wybierz tylko „YouTube Data API v3” i dodaj swój adres github.io jako dozwolonego referera. Domyślnie masz 100 wyszukiwań dziennie za darmo.</div></div>';
+  const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"gemini-3.5-flash-lite";
+  return '<h2>Ustawienia</h2><div class="card"><h3>Bezpłatne AI Gemini</h3><div class="mut" style="margin-bottom:10px">Aplikacja korzysta wyłącznie z bezpłatnego modelu Gemini 3.5 Flash-Lite. Klucz jest przechowywany tylko w tej przeglądarce — nie zapisujemy go we wspólnej bazie. Nie podłączaj płatnego konta Google Cloud ani płatnego planu API. Bezpłatny dostęp zależy od limitów i uprawnień Twojego projektu Google AI Studio.</div><label>Klucz Gemini API (Google AI Studio)</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="Wklej klucz z Google AI Studio"><label>Model (bezpłatny)</label><input id="d_model" value="gemini-3.5-flash-lite" disabled><div class="row"><button class="btn" data-act="saveDev">Zapisz klucz na tym urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń klucz</button></div><div class="mut">Klucz API w aplikacji przeglądarkowej nie jest tajny — użytkownik urządzenia może go odczytać. Używaj osobnego klucza z limitami i bez podpiętego rozliczania.</div><p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Otwórz Google AI Studio i utwórz bezpłatny klucz</a></p></div><div class="card"><h3>YouTube Data API (opcjonalnie)</h3><div class="mut">YouTube API ma własne bezpłatne limity dzienne. Klucz zapisujemy tylko na tym urządzeniu.</div><label>Klucz YouTube API</label><input id="d_yt" type="password" value="'+esc(localStorage.getItem("ytkey")||"")+'" placeholder="Klucz YouTube API"><button class="btn sec" data-act="saveDev">Zapisz ustawienia</button></div>'+plannerCard()+autoCard();
 }
 function tView(){
   switch(S.tpage){case"cal":return tCal();case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
@@ -2164,9 +2163,8 @@ document.addEventListener("click",async e=>{
       case"saveAtt":{const a=S.attempts.find(x=>x.id===id),ad=$("#adj_"+id),adj=ad?Number(ad.value)||0:0,upd={teacherComment:$("#c_"+id).value,reviewed:true};if(ad){upd.adj=adj;Object.assign(upd,recalc(a,a.overrides||{},adj))}await updateDoc(doc(db,"attempts",id),upd);toast("Zapisano ✓");break}
       case"toggle":{const a=S.attempts.find(x=>x.id===id);await updateDoc(doc(db,"attempts",id),{[el.dataset.f]:!a[el.dataset.f]});break}
       case"delAtt":if(confirm("Usunąć ten wynik?"))await deleteDoc(doc(db,"attempts",id));break;
-      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim(),yk=$("#d_yt").value.trim();yk?localStorage.setItem("ytkey",yk):localStorage.removeItem("ytkey");k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");toast("Zapisano na tym urządzeniu ✓");render(true);break}
+      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim(),yk=$("#d_yt").value.trim();yk?localStorage.setItem("ytkey",yk):localStorage.removeItem("ytkey");k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");localStorage.setItem("gmodel","gemini-3.5-flash-lite");toast("Zapisano na tym urządzeniu ✓");render(true);break}
       case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("gmodel");localStorage.removeItem("ytkey");render(true);break;
-      case"saveCfg":await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite",ytKey:$("#s_yt").value.trim()});toast("Zapisano w bazie ✓");break;
     }
   }catch(er){S.err=er.message;S.tmp.genBusy=false;S.tmp.dictBusy=false;S.chatBusy=false;render(true)}
 });
