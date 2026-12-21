@@ -1,0 +1,29 @@
+name: Test multi-model AI backend
+
+on:
+  push:
+    branches:
+      - feature/multi-model-ai
+    paths:
+      - "functions/**"
+      - ".github/workflows/test-ai-functions.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "functions/**"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+      - name: Check JavaScript syntax
+        working-directory: functions
+        run: npm run lint
