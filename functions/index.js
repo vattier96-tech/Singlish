@@ -12,7 +12,7 @@ const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
 const REGION = "europe-west1";
-const MAX_REQUEST_CHARS = 180000;
+const MAX_REQUEST_CHARS = 8 * 1024 * 1024;
 const RATE_LIMIT = 25;
 const RATE_WINDOW_MS = 60 * 1000;
 
