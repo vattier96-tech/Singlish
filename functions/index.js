@@ -62,7 +62,7 @@ async function checkRateLimit(request) {
 
 async function gemini(contents, json, system, key) {
   if (!key) throw new HttpsError("failed-precondition", "Brak klucza Gemini w Firebase Secrets.");
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
   const body = {
     contents,
     generationConfig: { temperature: json ? 0.3 : 0.7 }
@@ -124,7 +124,7 @@ async function openai(contents, json, system, key) {
 
 async function anthropic(contents, json, system, key) {
   if (!key) return null;
-  const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5";
+  const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
   const messages = [];
   for (const item of contents || []) {
     const content = (item.parts || []).map((part) => part.text || "").join("\n");
