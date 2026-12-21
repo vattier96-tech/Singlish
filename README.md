@@ -20,7 +20,7 @@ tests/t21.mjs       # test dymny (smoke test) wersji v21 na atrapie DOM
 
 ## Wielomodelowy system AI (Firebase)
 
-Aplikacja korzysta z jednego punktu wejścia `aiRouter` w Firebase Cloud Functions (region `europe-west1`). Klucze dostawców są przechowywane w Firebase Secret Manager, a nie w kodzie strony.
+Aplikacja korzysta z jednego punktu wejścia `aiRouter` w Firebase Cloud Functions (region `europe-west1`). Nowy router pobiera klucze dostawców z Firebase Secret Manager. W kodzie strony pozostawiono tymczasowy mechanizm zgodności ze starym Gemini (klucz zapisany wcześniej w ustawieniach Firestore/przeglądarce); po uruchomieniu backendu trzeba go usunąć w osobnym kroku migracji.
 
 ### Podział zadań
 
@@ -41,7 +41,7 @@ Wymagany jest plan Firebase **Blaze** (Cloud Functions i Secret Manager mogą ge
    - `firebase functions:secrets:set ANTHROPIC_API_KEY`
 4. Wdróż funkcję: `firebase deploy --only functions:aiRouter`.
 
-Frontend najpierw próbuje użyć `aiRouter`. Do czasu wdrożenia funkcji zachowuje zgodność ze starym wywołaniem Gemini, aby nie wyłączyć obecnej nauki. Po wdrożeniu wszystkie nowe wywołania przechodzą przez Firebase Functions.
+Frontend najpierw próbuje użyć `aiRouter`. Do czasu wdrożenia funkcji zachowuje zgodność ze starym wywołaniem Gemini, aby nie wyłączyć obecnej nauki. Po wdrożeniu nowe wywołania przechodzą przez Firebase Functions; po potwierdzeniu działania usuniemy stary klucz z przeglądarki i Firestore.
 
 ### Ochrona kosztów
 
