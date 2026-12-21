@@ -179,12 +179,11 @@ const myLang=()=>langOf(me());
 const myCode=()=>(me()&&me().lang)||"en";
 const LEVELS=["A1","A2","B1","B2","C1","C2"];
 const newCr=()=>({sq:"",found:null,rep:[],weeks:"1",lang:"en",kind:"song",title:"",url:"",text:"",diff:"3",n:"12",date:today(),mode:"gaps",gapMode:"auto",assigned:[],level:"A2",topic:"",count:"8",manual:"",picks:{}});
-const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,cwords:[],songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],config:{},page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
+const S={role:localStorage.getItem("role")||"",sid:localStorage.getItem("sid")||"",auto:null,cwords:[],songs:[],sets:[],paths:[],students:[],attempts:[],vocab:[],page:"home",tpage:"panel",tstu:"",day:today(),play:null,rev:null,pron:null,chat:[],chatBusy:false,cr:newCr(),cal:{sel:today(),mode:"week",f:"",copyFor:"",copyDates:[]},tf:{sid:"",kind:"",unrev:""},tmp:{},err:""};
 
 const fail=e=>{S.err="Błąd bazy danych: "+e.message;render(true)};
 const sub=(n,k)=>onSnapshot(collection(db,n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
 sub("songs","songs");sub("sets","sets");sub("students","students");sub("attempts","attempts");sub("vocab","vocab");sub("paths","paths");sub("cwords","cwords");
-onSnapshot(doc(db,"settings","config"),s=>{S.config=s.data()||{};render()},fail);
 onSnapshot(doc(db,"settings","auto"),s=>{S.auto=s.data()||null;render()},fail);
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3200)};
@@ -224,9 +223,9 @@ function recalc(a,ov,adj){
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function aiCall(contents,json=true,system=""){
-  const k=localStorage.getItem("gkey")||S.config.key;
+  const k=localStorage.getItem("gkey");
   if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w Ustawieniach (na tym urządzeniu).");
-  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-3.5-flash-lite";
+  const m="gemini-3.5-flash-lite";
   const body={contents,generationConfig:{temperature:json?0.3:0.7}};
   if(json){body.generationConfig.responseMimeType="application/json";body.generationConfig.maxOutputTokens=16384}
   if(system)body.systemInstruction={parts:[{text:system}]};
@@ -240,12 +239,44 @@ async function aiCall(contents,json=true,system=""){
   }
   throw new Error("AI jest przeciążone lub limit darmowych zapytań się wyczerpał. Spróbuj za chwilę.");
 }
+async function groqCall(prompt,json=true,system="",model="openai/gpt-oss-120b"){
+  const k=localStorage.getItem("groqkey");
+  if(!k)throw new Error("Brak klucza Groq. Dodaj bezpłatny klucz Groq w Ustawieniach, aby uruchomić moduły egzaminatora i rozmów.");
+  const messages=[];
+  if(system)messages.push({role:"system",content:system});
+  messages.push({role:"user",content:prompt});
+  const body={model,messages,temperature:json?0.2:0.7,max_completion_tokens:4096};
+  if(json)body.response_format={type:"json_object"};
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!r.ok)throw new Error((j.error&&j.error.message)||"Błąd Groq API");
+  const t=j.choices?.[0]?.message?.content||"";
+  if(!t)throw new Error("Groq zwrócił pustą odpowiedź.");
+  if(!json)return t;
+  return JSON.parse(t.replace(/^```json/,"").replace(/```$/,"").trim());
+}
 const ai=p=>aiCall([{role:"user",parts:[{text:p}]}]);
+const aiRole=(role,p)=>groqCall(p,true,"",role==="conversation"||role==="recommendations"?"openai/gpt-oss-20b":"openai/gpt-oss-120b");
+async function groqTranscribe(b64,lg){
+  const k=localStorage.getItem("groqkey");
+  if(!k)throw new Error("Brak klucza Groq do rozpoznawania mowy.");
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const form=new FormData();
+  form.append("file",new Blob([bytes],{type:"audio/wav"}),"singlish-audio.wav");
+  form.append("model","whisper-large-v3-turbo");
+  form.append("language",String(lg.sr||"en-US").slice(0,2).toLowerCase());
+  form.append("response_format","json");
+  const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{"Authorization":"Bearer "+k},body:form});
+  const j=await r.json();
+  if(!r.ok)throw new Error((j.error&&j.error.message)||"Błąd rozpoznawania mowy Groq.");
+  return String(j.text||"").trim();
+}
 const ctxOf=st=>st?("Uczeń: "+st.name+", uczy się języka: "+langOf(st).n+", poziom "+lvlOf(st)+", dopasowana trudność "+(st.skill||2).toFixed(1)+"/5."+((st.plan&&st.plan.focus)?" Nauczyciel prosi o skupienie na: "+st.plan.focus+".":"")):"";
 
 async function judge(items,lg){
   lg=lg||LANGS.en;
-  return ai("Jesteś cierpliwym, dokładnym nauczycielem "+lg.g+" dla Polaka. Sprawdź odpowiedzi ucznia (język nauki: "+lg.n+"). Dla każdej pozycji: status \"correct\" (odpowiedź równoważna i poprawna, np. wariant pisowni lub inne poprawne tłumaczenie), \"typo\" (drobna literówka lub brak znaków diakrytycznych/akcentów), \"wrong\". category: \"ortografia\",\"słownictwo\",\"gramatyka\" lub \"słuch\". explanation: 1-2 zdania po polsku (dlaczego błąd, znaczenie słowa, jak zapamiętać; przy poprawnej pusty tekst). pl: krótkie polskie znaczenie oczekiwanej odpowiedzi (jeśli to słowo lub fraza), inaczej pusty tekst. tips: 2-3 zdania konkretnych wskazówek do nauki po polsku. Dane: "+JSON.stringify(items)+"\nZwróć JSON: {\"results\":[{\"id\":\"\",\"status\":\"\",\"category\":\"\",\"explanation\":\"\",\"pl\":\"\"}],\"tips\":\"\"}");
+  return aiRole("examiner","Jesteś cierpliwym, dokładnym nauczycielem "+lg.g+" dla Polaka. Sprawdź odpowiedzi ucznia (język nauki: "+lg.n+"). Dla każdej pozycji: status \"correct\" (odpowiedź równoważna i poprawna, np. wariant pisowni lub inne poprawne tłumaczenie), \"typo\" (drobna literówka lub brak znaków diakrytycznych/akcentów), \"wrong\". category: \"ortografia\",\"słownictwo\",\"gramatyka\" lub \"słuch\". explanation: 1-2 zdania po polsku (dlaczego błąd, znaczenie słowa, jak zapamiętać; przy poprawnej pusty tekst). pl: krótkie polskie znaczenie oczekiwanej odpowiedzi (jeśli to słowo lub fraza), inaczej pusty tekst. tips: 2-3 zdania konkretnych wskazówek do nauki po polsku. Dane: "+JSON.stringify(items)+"\nZwróć JSON: {\"results\":[{\"id\":\"\",\"status\":\"\",\"category\":\"\",\"explanation\":\"\",\"pl\":\"\"}],\"tips\":\"\"}");
 }
 
 function buildGaps(lines,wanted){
@@ -601,12 +632,21 @@ function recStop(){
   try{REC.proc.disconnect();REC.src.disconnect();REC.stream.getTracks().forEach(t=>t.stop());REC.ctx.close()}catch(e){}
   return wavBase64();
 }
-async function evalSpeech(expected,b64,lg){
+async function evalSpeechGemini(expected,b64,lg){
   const words=String(expected).split(/\s+/).filter(Boolean);
   const o=await aiCall([{role:"user",parts:[{text:"Jesteś lektorem wymowy języka: "+lg.n+". Na nagraniu uczeń (Polak) czyta na głos zdanie: \""+expected+"\". Oceń wymowę (nie ortografię). Oczekiwane słowa w kolejności: "+JSON.stringify(words)+". Zwróć JSON: {\"heard\":\"co faktycznie usłyszałeś\",\"score\":0-100,\"words\":[{\"w\":\"oczekiwane słowo\",\"ok\":true,\"tip\":\"jeśli ok=false: krótka wskazówka po polsku, jak wymówić (np. porównanie do polskich głosek)\"}],\"feedback\":\"1-2 zdania zachęty i rady po polsku\"}. Dokładnie jeden wpis w words na każde oczekiwane słowo, w tej samej kolejności. Jeśli nagranie jest ciche, puste lub nie ma mowy, daj score 0 i wyjaśnij w feedback."},{inlineData:{mimeType:"audio/wav",data:b64}}]}],true);
   let ws=Array.isArray(o.words)?o.words.map(x=>({w:String(x.w||""),ok:!!x.ok,tip:String(x.tip||"")})):[];
   if(ws.length!==words.length)ws=cmpSpeech(expected,o.heard||"").words.map(x=>({w:x.w,ok:x.ok,tip:""}));
   return{heard:String(o.heard||""),score:Math.max(0,Math.min(100,Math.round(Number(o.score)||0))),words:ws,feedback:String(o.feedback||"")};
+}
+async function evalSpeech(expected,b64,lg){
+  if(!localStorage.getItem("groqkey"))return evalSpeechGemini(expected,b64,lg);
+  const heard=await groqTranscribe(b64,lg),words=String(expected).split(/\s+/).filter(Boolean);
+  const prompt="Jesteś dokładnym lektorem wymowy języka "+lg.n+". Uczeń miał przeczytać: "+JSON.stringify(expected)+". Rozpoznana przez system mowy transkrypcja: "+JSON.stringify(heard)+". Oceń zgodność wypowiedzianych słów z tekstem, poprawność językową i prawdopodobne pomyłki wymowy wynikające z rozpoznania. Nie oceniaj akcentu ani cech głosu, których nie da się ustalić z transkrypcji. Zwróć JSON: {\"heard\":\"transkrypcja\",\"score\":0-100,\"words\":[{\"w\":\"oczekiwane słowo\",\"ok\":true,\"tip\":\"krótka wskazówka po polsku, jeśli słowo rozpoznano błędnie\"}],\"feedback\":\"1-2 zdania po polsku\"}. Dokładnie jeden wpis w words na każde oczekiwane słowo, w tej samej kolejności. Jeśli transkrypcja jest pusta, daj score 0 i wyjaśnij to w feedback.";
+  const o=await groqCall(prompt,true,"","openai/gpt-oss-120b");
+  let ws=Array.isArray(o.words)?o.words.map(x=>({w:String(x.w||""),ok:!!x.ok,tip:String(x.tip||"")})):[];
+  if(ws.length!==words.length)ws=cmpSpeech(expected,heard).words.map(x=>({w:x.w,ok:x.ok,tip:""}));
+  return{heard,score:Math.max(0,Math.min(100,Math.round(Number(o.score)||0))),words:ws,feedback:String(o.feedback||"")};
 }
 function micErr(e){
   if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))return"Brak zgody na mikrofon. Na iPhonie: Ustawienia → Safari → Mikrofon → Zezwól (albo dotknij „aA” przy adresie → Ustawienia witryny).";
@@ -949,7 +989,7 @@ async function sendChat(text){
 async function getRecs(){
   const st=me(),E=errWords(S.sid),due=dueVocab().length;
   toast("AI przygotowuje rekomendacje...");
-  const o=await ai("Jesteś doradcą nauki "+myLang().g+". "+ctxOf(st)+" Najczęstsze błędy: "+JSON.stringify(E.top.slice(0,8).map(x=>x.w))+". Kategorie błędów: "+JSON.stringify(E.cat)+". Słówek do powtórki: "+due+". Zaproponuj 3 konkretne następne kroki. action to jedno z: grammar, translate, review, pron, tutor, dict. topic: temat (np. 'Czasy') lub pusty. Zwróć JSON: {\"recs\":[{\"title\":\"krótki tytuł\",\"why\":\"jedno zdanie po polsku dlaczego\",\"action\":\"grammar\",\"topic\":\"\"}]}");
+  const o=await aiRole("recommendations","Jesteś doradcą nauki "+myLang().g+". "+ctxOf(st)+" Najczęstsze błędy: "+JSON.stringify(E.top.slice(0,8).map(x=>x.w))+". Kategorie błędów: "+JSON.stringify(E.cat)+". Słówek do powtórki: "+due+". Zaproponuj 3 konkretne następne kroki. action to jedno z: grammar, translate, review, pron, tutor, dict. topic: temat (np. 'Czasy') lub pusty. Zwróć JSON: {\"recs\":[{\"title\":\"krótki tytuł\",\"why\":\"jedno zdanie po polsku dlaczego\",\"action\":\"grammar\",\"topic\":\"\"}]}");
   await updateDoc(doc(db,"students",S.sid),{recs:(o.recs||[]).slice(0,4),recsAt:Date.now()});
 }
 async function analyze(id){
@@ -957,7 +997,7 @@ async function analyze(id){
   if(!E.top.length){toast("Brak błędów do analizy");return}
   toast("AI analizuje błędy...");
   const items=[];S.attempts.filter(a=>a.studentId===id).slice(-15).forEach(a=>(a.results||[]).forEach(r=>{if(est(a,r)!=="correct")items.push({oczekiwana:r.answer,odpowiedz:r.given,kategoria:r.category})}));
-  const o=await ai("Jesteś nauczycielem "+langOf(st).g+". "+ctxOf(st)+" Przeanalizuj błędy ucznia i wskaż wzorce (np. mylone końcówki, czasy, fałszywi przyjaciele, słuch). Dane: "+JSON.stringify(items.slice(-40))+" Kategorie: "+JSON.stringify(E.cat)+"\nZwróć JSON: {\"patterns\":[{\"title\":\"...\",\"detail\":\"po polsku, 1-2 zdania\"}],\"advice\":\"2-3 zdania rad po polsku\"}");
+  const o=await aiRole("examiner","Jesteś nauczycielem "+langOf(st).g+". "+ctxOf(st)+" Przeanalizuj błędy ucznia i wskaż wzorce (np. mylone końcówki, czasy, fałszywi przyjaciele, słuch). Dane: "+JSON.stringify(items.slice(-40))+" Kategorie: "+JSON.stringify(E.cat)+"\nZwróć JSON: {\"patterns\":[{\"title\":\"...\",\"detail\":\"po polsku, 1-2 zdania\"}],\"advice\":\"2-3 zdania rad po polsku\"}");
   await updateDoc(doc(db,"students",id),{analysis:{patterns:(o.patterns||[]).slice(0,5),advice:o.advice||"",at:Date.now()}});
 }
 async function genPractice(kind){
@@ -1275,7 +1315,7 @@ async function reviewExercises(lg,lvl,ex,teach){
   const exs=[];(teach||[]).forEach((c,ci)=>(c.examples||[]).forEach((x,xi)=>exs.push({c:ci,x:xi,t:x.t,pl:x.pl})));
   for(let tryN=0;tryN<2;tryN++){
     try{
-      const o=await ai("Jesteś rodzimym użytkownikiem języka "+lg.n+" i surowym korektorem materiałów do nauki dla Polaków (poziom "+lvl+"). Sprawdź poniższe ćwiczenia i przykłady według zasad: (1) każde zdanie w języku "+lg.n+" jest w pełni poprawne gramatycznie i ortograficznie oraz brzmi NATURALNIE, tak jak powiedziałby je rodzimy użytkownik w codziennej rozmowie (potoczny język i slang są dopuszczalne, jeśli są autentyczne); (2) żadnych sztucznych, wymuszonych zdań; (3) w ćwiczeniach tiles sprawdź, czy answer jest poprawne, a z kafelków da się ułożyć tylko zdania zgodne z gramatyką — jeśli da się ułożyć inne poprawne zdanie, dopisz je do alt, a kafelki-wabiki nie mogą tworzyć poprawnej alternatywy; (4) w choice dokładnie jedna odpowiedź jest poprawna, pozostałe jednoznacznie błędne; (5) polskie tłumaczenia (tr, pl) zgadzają się ze zdaniem; (6) explanation nie może twierdzić, że poprawne zdanie jest błędne. Dla każdego ćwiczenia z błędem zwróć poprawioną wersję (fix = pełny obiekt ćwiczenia w tym samym formacie) albo drop=true, jeśli nie da się go naprawić. Dla przykładu z błędem zwróć poprawione t i pl. Jeśli wszystko jest dobre, zwróć puste listy. Zwróć JSON: {\"exercises\":[{\"i\":0,\"drop\":false,\"fix\":{}}],\"examples\":[{\"c\":0,\"x\":0,\"t\":\"\",\"pl\":\"\"}]}\n\nĆwiczenia: "+JSON.stringify(brief)+"\nPrzykłady: "+JSON.stringify(exs));
+      const o=await aiRole("quality","Jesteś rodzimym użytkownikiem języka "+lg.n+" i surowym korektorem materiałów do nauki dla Polaków (poziom "+lvl+"). Sprawdź poniższe ćwiczenia i przykłady według zasad: (1) każde zdanie w języku "+lg.n+" jest w pełni poprawne gramatycznie i ortograficznie oraz brzmi NATURALNIE, tak jak powiedziałby je rodzimy użytkownik w codziennej rozmowie (potoczny język i slang są dopuszczalne, jeśli są autentyczne); (2) żadnych sztucznych, wymuszonych zdań; (3) w ćwiczeniach tiles sprawdź, czy answer jest poprawne, a z kafelków da się ułożyć tylko zdania zgodne z gramatyką — jeśli da się ułożyć inne poprawne zdanie, dopisz je do alt, a kafelki-wabiki nie mogą tworzyć poprawnej alternatywy; (4) w choice dokładnie jedna odpowiedź jest poprawna, pozostałe jednoznacznie błędne; (5) polskie tłumaczenia (tr, pl) zgadzają się ze zdaniem; (6) explanation nie może twierdzić, że poprawne zdanie jest błędne. Dla każdego ćwiczenia z błędem zwróć poprawioną wersję (fix = pełny obiekt ćwiczenia w tym samym formacie) albo drop=true, jeśli nie da się go naprawić. Dla przykładu z błędem zwróć poprawione t i pl. Jeśli wszystko jest dobre, zwróć puste listy. Zwróć JSON: {\"exercises\":[{\"i\":0,\"drop\":false,\"fix\":{}}],\"examples\":[{\"c\":0,\"x\":0,\"t\":\"\",\"pl\":\"\"}]}\n\nĆwiczenia: "+JSON.stringify(brief)+"\nPrzykłady: "+JSON.stringify(exs));
       const out=ex.map(e=>e);
       (o.exercises||[]).forEach(r=>{
         const i=Number(r.i);if(!(i>=0&&i<out.length))return;
@@ -1452,7 +1492,7 @@ async function openNews(){
   }catch(e){S.page="path";S.err=e.message;S.les=null;render(true)}
 }
 
-const ytKey=()=>localStorage.getItem("ytkey")||S.config.ytKey||"";
+const ytKey=()=>localStorage.getItem("ytkey")||"";
 async function ytSearch(q,extra,n){
   const k=ytKey();if(!k)return null;
   const r=await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults="+(n||3)+"&q="+encodeURIComponent(q)+(extra||"")+"&key="+encodeURIComponent(k));
@@ -1500,7 +1540,7 @@ async function startCall(){
   S.call={phase:"loading",caller:nm,msgs:[],turn:0,subs:false,typed:false};S.page="call";render(true);
   try{
     const lg=myLang(),pr=P.profile||{};
-    const o=await ai("Jesteś przyjaznym kogucikiem o imieniu "+nm+" i dzwonisz do ucznia — rozmawiaj jak zwykły rozmówca przez telefon (możesz mieć odrobinę humoru, ale nie udawaj koguta). To krótka (około minutowa) rozmowa telefoniczna w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Mów naturalnie i poprawną gramatyką, jak rodzimy użytkownik (luźny, potoczny styl jest OK, sztuczne zdania nie). Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
+    const o=await aiRole("conversation","Jesteś przyjaznym kogucikiem o imieniu "+nm+" i dzwonisz do ucznia — rozmawiaj jak zwykły rozmówca przez telefon (możesz mieć odrobinę humoru, ale nie udawaj koguta). To krótka (około minutowa) rozmowa telefoniczna w języku "+lg.n+" z uczniem na poziomie "+(pr.level||"A0")+". Uczeń ostatnio uczył się tematów: "+done.slice(-4).map(n=>n.title).join(", ")+". Zna słowa: "+((P.learned||[]).slice(-30).join(", ")||"podstawowe")+". Mów naturalnie i poprawną gramatyką, jak rodzimy użytkownik (luźny, potoczny styl jest OK, sztuczne zdania nie). Wymyśl realistyczny, prosty scenariusz (np. rezerwacja stolika, znajomy pyta o plany, rozmowa w sklepie) używający tylko poznanych słów i bardzo prostych zdań. Zwróć JSON: {\"scenario\":\"po polsku, jedno zdanie o kontekście dla ucznia\",\"first\":\"pierwsza kwestia rozmówcy w języku "+lg.n+" (1-2 krótkie zdania)\",\"first_pl\":\"tłumaczenie\"}");
     S.call={phase:"ring",msgs:[],turn:0,subs:false,typed:false,caller:nm,scenario:String(o.scenario||""),first:String(o.first||""),first_pl:String(o.first_pl||"")};
     render(true);
     const ring=()=>{if(S.call&&S.call.phase==="ring"&&S.page==="call"){sfx("ring");setTimeout(ring,1800)}};ring();
@@ -1516,11 +1556,12 @@ async function callTurn(inp){
   const C=S.call,lg=myLang();C.phase="eval";render(true);
   const elapsed=Math.round((Date.now()-C.t0)/1000);C.turn++;
   const hist=C.msgs.map(m=>(m.role==="ai"?"Rozmówca: ":"Uczeń: ")+m.text).join("\n");
-  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej (przy odpowiedzi tekstowej ignoruj brak znaków diakrytycznych, wielkich liter i interpunkcji — uczeń nie ma ich na klawiaturze). Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
-  const parts=[{text:txt}];if(inp.audio)parts.push({inlineData:{mimeType:"audio/wav",data:inp.audio}});
   try{
-    const o=await aiCall([{role:"user",parts}],true);
-    C.msgs.push({role:"me",text:String(o.heard||inp.text||"(nie rozpoznano)"),fix:String(o.fix||""),score:Math.max(0,Math.min(100,Number(o.score)||0)),fits:!!o.fits});
+    let heardInput=inp.text||"";
+    if(inp.audio)heardInput=await groqTranscribe(inp.audio,lg);
+    const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział: "+(inp.audio?"nagranie, rozpoznana transkrypcja: "+heardInput:"tekst: "+heardInput)+". Oceń odpowiedź i poprowadź rozmowę dalej. Ignoruj brak znaków diakrytycznych, wielkich liter i interpunkcji. Oceniaj sens, poprawność i rozpoznawalność wypowiedzi na podstawie transkrypcji; nie oceniaj akcentu, którego nie da się ustalić z tekstu. Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność i zrozumienie; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
+    const o=await aiRole("conversation",txt);
+    C.msgs.push({role:"me",text:String(o.heard||heardInput||"(nie rozpoznano)"),fix:String(o.fix||""),score:Math.max(0,Math.min(100,Number(o.score)||0)),fits:!!o.fits});
     C.msgs.push({role:"ai",text:String(o.reply||""),pl:String(o.reply_pl||"")});
     if(o.end||C.turn>=5||elapsed>=80){C.summary=o.summary||{};C.phase="end";clearInterval(callTimer);sfx("hang");speakText(String(o.reply||""));saveCall()}
     else{C.phase="talk";C.typed=false;sfx("ok");speakText(String(o.reply||""))}
@@ -1733,7 +1774,7 @@ async function pickSongs(code,lg,lvl,count,used,existing,A,extra){
   }
   return found;
 }
-const keysOk=()=>!!ytKey()&&!!(localStorage.getItem("gkey")||S.config.key);
+const keysOk=()=>!!ytKey()&&!!localStorage.getItem("gkey");
 const recentOf=ids=>S.attempts.filter(a=>ids.includes(a.studentId)).slice(-5).map(a=>a.title).join(", ");
 async function autoSongs(force){
   const A=autoCfg();if(!force&&!A.enabled)return;
@@ -1879,8 +1920,8 @@ function tStuDetail(st){
   +'<div class="card"><h3>📄 Raport</h3><pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--mut)">'+esc(reportText(st))+'</pre><div class="row"><button class="btn sec" data-act="aiReport" data-id="'+st.id+'">✨ Raport opisowy AI</button><button class="btn sec" data-act="copyReport" data-id="'+st.id+'">Kopiuj</button></div></div><button class="btn danger full" data-act="delStu" data-id="'+st.id+'">Usuń ucznia</button>';
 }
 function tSettings(){
-  const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"";
-  return '<h2>Ustawienia</h2><div class="card"><h3>Klucz Gemini na tym urządzeniu</h3><div class="mut" style="margin-bottom:10px">Zapisany tylko w tej przeglądarce i używany w pierwszej kolejności. Status: <b>'+(dk?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="AIza..."><label>Model (puste = domyślny gemini-3.5-flash-lite)</label><input id="d_model" value="'+esc(dm)+'" placeholder="gemini-3.5-flash-lite"><label>Klucz YouTube Data API (opcjonalny — filmy w kursie i piosenki od AI)</label><input id="d_yt" type="password" value="'+esc(localStorage.getItem("ytkey")||"")+'" placeholder="AIza..."><div class="row"><button class="btn" data-act="saveDev">Zapisz na urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń z urządzenia</button></div></div><div class="card"><h3>Klucz wspólny (w bazie)</h3><div class="mut" style="margin-bottom:10px">Używany na urządzeniach bez własnego klucza. Status: <b>'+(S.config.key?"ustawiony ✓":"brak")+'</b></div><label>Klucz Gemini API</label><input id="s_key" type="password" value="'+esc(S.config.key||"")+'"><label>Model</label><input id="s_model" value="'+esc(S.config.model||"gemini-3.5-flash-lite")+'"><label>Klucz YouTube Data API</label><input id="s_yt" type="password" value="'+esc(S.config.ytKey||"")+'"><button class="btn sec" data-act="saveCfg">Zapisz w bazie</button></div>'+plannerCard()+autoCard()+'<div class="card"><h3>Jak zdobyć klucz YouTube Data API</h3><div class="mut">1) console.cloud.google.com → nowy projekt. 2) „APIs &amp; Services” → „Library” → „YouTube Data API v3” → Włącz. 3) „Credentials” → „Create credentials” → „API key”. 4) W ograniczeniach klucza wybierz tylko „YouTube Data API v3” i dodaj swój adres github.io jako dozwolonego referera. Domyślnie masz 100 wyszukiwań dziennie za darmo.</div></div>';
+  const dk=localStorage.getItem("gkey")||"",dm=localStorage.getItem("gmodel")||"gemini-3.5-flash-lite",gk=localStorage.getItem("groqkey")||"";
+  return '<h2>Ustawienia</h2><div class="card"><h3>Bezpłatne AI Gemini</h3><div class="mut" style="margin-bottom:10px">Aplikacja korzysta wyłącznie z bezpłatnego modelu Gemini 3.5 Flash-Lite. Klucz jest przechowywany tylko w tej przeglądarce — nie zapisujemy go we wspólnej bazie. Nie podłączaj płatnego konta Google Cloud ani płatnego planu API. Bezpłatny dostęp zależy od limitów i uprawnień Twojego projektu Google AI Studio.</div><label>Klucz Gemini API (Google AI Studio)</label><input id="d_key" type="password" value="'+esc(dk)+'" placeholder="Wklej klucz z Google AI Studio"><label>Model (bezpłatny)</label><input id="d_model" value="gemini-3.5-flash-lite" disabled><div class="row"><button class="btn" data-act="saveDev">Zapisz klucz na tym urządzeniu</button><button class="btn danger" data-act="clearDev">Usuń klucz</button></div><div class="mut">Klucz API w aplikacji przeglądarkowej nie jest tajny — użytkownik urządzenia może go odczytać. Używaj osobnego klucza z limitami i bez podpiętego rozliczania.</div><p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Otwórz Google AI Studio i utwórz bezpłatny klucz</a></p></div><div class="card"><h3>Bezpłatne AI Groq — GPT-OSS</h3><div class="mut" style="margin-bottom:10px">Groq obsługuje osobne moduły: GPT-OSS 120B sprawdza odpowiedzi i jakość ćwiczeń, a GPT-OSS 20B prowadzi rozmowy i podpowiada dalszą naukę, a Whisper rozpoznaje nagrania z mikrofonu. Darmowy plan ma limity zapytań; po ich osiągnięciu moduł poczeka na odnowienie limitu. Nie wybieraj płatnego planu Developer ani nie dodawaj metody płatności.</div><label>Klucz Groq API (bezpłatny plan)</label><input id="d_groq" type="password" value="'+esc(gk)+'" placeholder="Wklej klucz Groq"><p><a href="https://console.groq.com/keys" target="_blank" rel="noopener">Otwórz Groq i utwórz klucz API</a></p><div class="mut">Klucz jest przechowywany wyłącznie w tej przeglądarce. Nie jest tajny — nie udostępniaj go innym osobom.</div></div><div class="card"><h3>YouTube Data API (opcjonalnie)</h3><div class="mut">YouTube API ma własne bezpłatne limity dzienne. Klucz zapisujemy tylko na tym urządzeniu.</div><label>Klucz YouTube API</label><input id="d_yt" type="password" value="'+esc(localStorage.getItem("ytkey")||"")+'" placeholder="Klucz YouTube API"><button class="btn sec" data-act="saveDev">Zapisz ustawienia</button></div>'+plannerCard()+autoCard();
 }
 function tView(){
   switch(S.tpage){case"cal":return tCal();case"tasks":return tTasks();case"results":return tResults();case"students":return tStudents();case"settings":return tSettings();default:return tPanel()}
@@ -2164,9 +2205,8 @@ document.addEventListener("click",async e=>{
       case"saveAtt":{const a=S.attempts.find(x=>x.id===id),ad=$("#adj_"+id),adj=ad?Number(ad.value)||0:0,upd={teacherComment:$("#c_"+id).value,reviewed:true};if(ad){upd.adj=adj;Object.assign(upd,recalc(a,a.overrides||{},adj))}await updateDoc(doc(db,"attempts",id),upd);toast("Zapisano ✓");break}
       case"toggle":{const a=S.attempts.find(x=>x.id===id);await updateDoc(doc(db,"attempts",id),{[el.dataset.f]:!a[el.dataset.f]});break}
       case"delAtt":if(confirm("Usunąć ten wynik?"))await deleteDoc(doc(db,"attempts",id));break;
-      case"saveDev":{const k=$("#d_key").value.trim(),m=$("#d_model").value.trim(),yk=$("#d_yt").value.trim();yk?localStorage.setItem("ytkey",yk):localStorage.removeItem("ytkey");k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");m?localStorage.setItem("gmodel",m):localStorage.removeItem("gmodel");toast("Zapisano na tym urządzeniu ✓");render(true);break}
-      case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("gmodel");localStorage.removeItem("ytkey");render(true);break;
-      case"saveCfg":await setDoc(doc(db,"settings","config"),{key:$("#s_key").value.trim(),model:$("#s_model").value.trim()||"gemini-3.5-flash-lite",ytKey:$("#s_yt").value.trim()});toast("Zapisano w bazie ✓");break;
+      case"saveDev":{const k=$("#d_key").value.trim(),g=$("#d_groq").value.trim(),yk=$("#d_yt").value.trim();yk?localStorage.setItem("ytkey",yk):localStorage.removeItem("ytkey");k?localStorage.setItem("gkey",k):localStorage.removeItem("gkey");g?localStorage.setItem("groqkey",g):localStorage.removeItem("groqkey");localStorage.setItem("gmodel","gemini-3.5-flash-lite");toast("Zapisano klucze na tym urządzeniu ✓");render(true);break}
+      case"clearDev":localStorage.removeItem("gkey");localStorage.removeItem("groqkey");localStorage.removeItem("gmodel");localStorage.removeItem("ytkey");render(true);break;
     }
   }catch(er){S.err=er.message;S.tmp.genBusy=false;S.tmp.dictBusy=false;S.chatBusy=false;render(true)}
 });
