@@ -225,7 +225,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function aiCall(contents,json=true,system=""){
   const k=localStorage.getItem("gkey");
   if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w Ustawieniach (na tym urządzeniu).");
-  const m=localStorage.getItem("gmodel")||"gemini-3.5-flash-lite";
+  const m="gemini-3.5-flash-lite";
   const body={contents,generationConfig:{temperature:json?0.3:0.7}};
   if(json){body.generationConfig.responseMimeType="application/json";body.generationConfig.maxOutputTokens=16384}
   if(system)body.systemInstruction={parts:[{text:system}]};
