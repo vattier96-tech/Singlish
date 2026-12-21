@@ -8,3 +8,8 @@ Thumbs.db
 # zależności i logi
 node_modules/
 *.log
+
+# Firebase local development
+.firebase/
+.firebase-debug.log
+functions/.env*
