@@ -142,6 +142,7 @@ body.course .unit{background:linear-gradient(135deg,#d97706,#059669)}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import {getFirestore,collection,doc,addDoc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,increment} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-functions.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDF8zXp-OeAOn1jHJXaQMBY5EqMRMKF27Y",
   authDomain: "singlish-20941.firebaseapp.com",
@@ -151,7 +152,10 @@ const firebaseConfig = {
   appId: "1:53512802751:web:06b1c8c026bd1e925e510a"
 };
 const PIN="1998";
-const db=getFirestore(initializeApp(firebaseConfig));
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+const functions=getFunctions(app,"europe-west1");
+const callAIRouter=httpsCallable(functions,"aiRouter");
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("sv-SE");
@@ -223,10 +227,18 @@ function recalc(a,ov,adj){
 }
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function aiCall(contents,json=true,system=""){
+async function aiCall(contents,json=true,system="",task="content"){
+  try{
+    const response=await callAIRouter({contents,json,system,task});
+    return response.data.result;
+  }catch(cloudError){
+    const code=cloudError&&cloudError.code||"";
+    if(!["functions/not-found","functions/unavailable","functions/failed-precondition"].includes(code))throw cloudError;
+    // Tymczasowa zgodność ze starą wersją: do czasu wdrożenia Functions działa dotychczasowe Gemini.
+  }
   const k=localStorage.getItem("gkey")||S.config.key;
-  if(!k) throw new Error("Brak klucza Gemini. Nauczyciel musi go wpisać w Ustawieniach (na tym urządzeniu).");
-  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-3.5-flash-lite";
+  if(!k) throw new Error("Brak klucza Gemini. Wdróż Firebase Functions i dodaj klucz w Firebase Secrets.");
+  const m=localStorage.getItem("gmodel")||S.config.model||"gemini-2.5-flash";
   const body={contents,generationConfig:{temperature:json?0.3:0.7}};
   if(json){body.generationConfig.responseMimeType="application/json";body.generationConfig.maxOutputTokens=16384}
   if(system)body.systemInstruction={parts:[{text:system}]};
@@ -236,16 +248,16 @@ async function aiCall(contents,json=true,system=""){
     if(r.status===429||r.status===503){await wait(2500*(i+1));continue}
     if(!r.ok) throw new Error((j.error&&j.error.message)||"Błąd AI");
     const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("");
-    return json?JSON.parse(t.replace(/^```json/,"").replace(/```$/,"").trim()):t;
+    return json?JSON.parse(t.replace(/^\`\`\`json/,"").replace(/\`\`\`$/,"").trim()):t;
   }
-  throw new Error("AI jest przeciążone lub limit darmowych zapytań się wyczerpał. Spróbuj za chwilę.");
+  throw new Error("AI jest przeciążone lub limit zapytań się wyczerpał. Spróbuj za chwilę.");
 }
-const ai=p=>aiCall([{role:"user",parts:[{text:p}]}]);
+const ai=(p,task="content")=>aiCall([{role:"user",parts:[{text:p}]}],true,"",task);
 const ctxOf=st=>st?("Uczeń: "+st.name+", uczy się języka: "+langOf(st).n+", poziom "+lvlOf(st)+", dopasowana trudność "+(st.skill||2).toFixed(1)+"/5."+((st.plan&&st.plan.focus)?" Nauczyciel prosi o skupienie na: "+st.plan.focus+".":"")):"";
 
 async function judge(items,lg){
   lg=lg||LANGS.en;
-  return ai("Jesteś cierpliwym, dokładnym nauczycielem "+lg.g+" dla Polaka. Sprawdź odpowiedzi ucznia (język nauki: "+lg.n+"). Dla każdej pozycji: status \"correct\" (odpowiedź równoważna i poprawna, np. wariant pisowni lub inne poprawne tłumaczenie), \"typo\" (drobna literówka lub brak znaków diakrytycznych/akcentów), \"wrong\". category: \"ortografia\",\"słownictwo\",\"gramatyka\" lub \"słuch\". explanation: 1-2 zdania po polsku (dlaczego błąd, znaczenie słowa, jak zapamiętać; przy poprawnej pusty tekst). pl: krótkie polskie znaczenie oczekiwanej odpowiedzi (jeśli to słowo lub fraza), inaczej pusty tekst. tips: 2-3 zdania konkretnych wskazówek do nauki po polsku. Dane: "+JSON.stringify(items)+"\nZwróć JSON: {\"results\":[{\"id\":\"\",\"status\":\"\",\"category\":\"\",\"explanation\":\"\",\"pl\":\"\"}],\"tips\":\"\"}");
+  return ai("Jesteś cierpliwym, dokładnym nauczycielem "+lg.g+" dla Polaka. Sprawdź odpowiedzi ucznia (język nauki: "+lg.n+"). Dla każdej pozycji: status \"correct\" (odpowiedź równoważna i poprawna, np. wariant pisowni lub inne poprawne tłumaczenie), \"typo\" (drobna literówka lub brak znaków diakrytycznych/akcentów), \"wrong\". category: \"ortografia\",\"słownictwo\",\"gramatyka\" lub \"słuch\". explanation: 1-2 zdania po polsku (dlaczego błąd, znaczenie słowa, jak zapamiętać; przy poprawnej pusty tekst). pl: krótkie polskie znaczenie oczekiwanej odpowiedzi (jeśli to słowo lub fraza), inaczej pusty tekst. tips: 2-3 zdania konkretnych wskazówek do nauki po polsku. Dane: "+JSON.stringify(items)+"\nZwróć JSON: {\"results\":[{\"id\":\"\",\"status\":\"\",\"category\":\"\",\"explanation\":\"\",\"pl\":\"\"}],\"tips\":\"\"}","evaluation");
 }
 
 function buildGaps(lines,wanted){
@@ -942,7 +954,7 @@ async function sendChat(text){
   const sys="Jesteś osobistym nauczycielem "+myLang().g+" dla ucznia z Polski. "+ctxOf(st)+" Najczęstsze błędy ucznia: "+(E||"brak danych")+". Odpowiadaj po polsku, prosto i krótko, a przykłady podawaj "+myLang().adv+" z tłumaczeniem na polski. Delikatnie poprawiaj błędy ucznia. Zadawaj pytania kontrolne i proponuj mini-ćwiczenia. Jeśli uczeń chce rozmawiać w języku nauki ("+myLang().n+"), prowadź rozmowę na jego poziomie i poprawiaj go.";
   try{
     const contents=S.chat.slice(-12).map(m=>({role:m.role,parts:[{text:m.text}]}));
-    const r=await aiCall(contents,false,sys);S.chat.push({role:"model",text:r.trim()});
+    const r=await aiCall(contents,false,sys,"conversation");S.chat.push({role:"model",text:r.trim()});
   }catch(e){S.chat.push({role:"model",text:"⚠️ "+e.message})}
   S.chatBusy=false;render(true);setTimeout(()=>{const i=$("#cin");if(i)i.focus();window.scrollTo(0,document.body.scrollHeight)},50);
 }
@@ -1215,7 +1227,7 @@ async function askAsst(q){
   S.tmp.asst=S.tmp.asst||[];S.tmp.asst.push({role:"user",text:q});asstSheet(true);
   const P=pathOf(),pr=(P&&P.profile)||{};
   const sys="Jesteś Darek, przyjazny kogut-asystent w kursie języka "+myLang().g+" (kurs od zera, w stylu Duolingo). Uczeń: poziom "+(pr.level||"A0")+". Odpowiadaj po polsku, krótko i zrozumiale, z przykładami "+myLang().adv+" i tłumaczeniem; chętnie tłumacz zagadnienia gramatyczne i wymowę. Kontekst bieżącego ćwiczenia: typ "+ex.type+", polecenie: \""+(ex.prompt||"")+"\", poprawna odpowiedź: \""+(ex.answer||"")+"\", odpowiedź ucznia: \""+((L.res&&L.res.given)||"")+"\".";
-  try{const r=await aiCall(S.tmp.asst.map(m=>({role:m.role,parts:[{text:m.text}]})),false,sys);S.tmp.asst.push({role:"model",text:r.trim()})}
+  try{const r=await aiCall(S.tmp.asst.map(m=>({role:m.role,parts:[{text:m.text}]})),false,sys,"conversation");S.tmp.asst.push({role:"model",text:r.trim()})}
   catch(e){S.tmp.asst.push({role:"model",text:"⚠️ "+e.message})}
   asstSheet(false);
 }
