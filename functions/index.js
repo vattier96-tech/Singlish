@@ -37,6 +37,10 @@ function parseJson(text) {
   }
 }
 
+function readSecret(secret) {
+  try { return secret.value() || ""; } catch { return ""; }
+}
+
 async function checkRateLimit(request) {
   const ip = request.rawRequest?.ip || "unknown";
   const identity = request.auth?.uid || ip;
@@ -182,14 +186,14 @@ exports.aiRouter = onCall(
 
     await checkRateLimit(request);
 
-    let geminiKey = GEMINI_API_KEY.value();
+    let geminiKey = readSecret(GEMINI_API_KEY);
     if (!geminiKey) {
       // Temporary migration path for the existing Singlish settings document.
       const legacy = await db.doc("settings/config").get();
       geminiKey = legacy.data()?.key || "";
     }
-    const openaiKey = OPENAI_API_KEY.value();
-    const anthropicKey = ANTHROPIC_API_KEY.value();
+    const openaiKey = readSecret(OPENAI_API_KEY);
+    const anthropicKey = readSecret(ANTHROPIC_API_KEY);
 
     let answer = null;
     if (task === "evaluation" && !hasInlineData(contents)) {
