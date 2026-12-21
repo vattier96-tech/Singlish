@@ -257,6 +257,21 @@ async function groqCall(prompt,json=true,system="",model="openai/gpt-oss-120b"){
 }
 const ai=p=>aiCall([{role:"user",parts:[{text:p}]}]);
 const aiRole=(role,p)=>groqCall(p,true,"",role==="conversation"||role==="recommendations"?"openai/gpt-oss-20b":"openai/gpt-oss-120b");
+async function groqTranscribe(b64,lg){
+  const k=localStorage.getItem("groqkey");
+  if(!k)throw new Error("Brak klucza Groq do rozpoznawania mowy.");
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const form=new FormData();
+  form.append("file",new Blob([bytes],{type:"audio/wav"}),"singlish-audio.wav");
+  form.append("model","whisper-large-v3-turbo");
+  form.append("language",String(lg.sr||"en-US").slice(0,2).toLowerCase());
+  form.append("response_format","json");
+  const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{"Authorization":"Bearer "+k},body:form});
+  const j=await r.json();
+  if(!r.ok)throw new Error((j.error&&j.error.message)||"Błąd rozpoznawania mowy Groq.");
+  return String(j.text||"").trim();
+}
 const ctxOf=st=>st?("Uczeń: "+st.name+", uczy się języka: "+langOf(st).n+", poziom "+lvlOf(st)+", dopasowana trudność "+(st.skill||2).toFixed(1)+"/5."+((st.plan&&st.plan.focus)?" Nauczyciel prosi o skupienie na: "+st.plan.focus+".":"")):"";
 
 async function judge(items,lg){
@@ -617,12 +632,21 @@ function recStop(){
   try{REC.proc.disconnect();REC.src.disconnect();REC.stream.getTracks().forEach(t=>t.stop());REC.ctx.close()}catch(e){}
   return wavBase64();
 }
-async function evalSpeech(expected,b64,lg){
+async function evalSpeechGemini(expected,b64,lg){
   const words=String(expected).split(/\s+/).filter(Boolean);
   const o=await aiCall([{role:"user",parts:[{text:"Jesteś lektorem wymowy języka: "+lg.n+". Na nagraniu uczeń (Polak) czyta na głos zdanie: \""+expected+"\". Oceń wymowę (nie ortografię). Oczekiwane słowa w kolejności: "+JSON.stringify(words)+". Zwróć JSON: {\"heard\":\"co faktycznie usłyszałeś\",\"score\":0-100,\"words\":[{\"w\":\"oczekiwane słowo\",\"ok\":true,\"tip\":\"jeśli ok=false: krótka wskazówka po polsku, jak wymówić (np. porównanie do polskich głosek)\"}],\"feedback\":\"1-2 zdania zachęty i rady po polsku\"}. Dokładnie jeden wpis w words na każde oczekiwane słowo, w tej samej kolejności. Jeśli nagranie jest ciche, puste lub nie ma mowy, daj score 0 i wyjaśnij w feedback."},{inlineData:{mimeType:"audio/wav",data:b64}}]}],true);
   let ws=Array.isArray(o.words)?o.words.map(x=>({w:String(x.w||""),ok:!!x.ok,tip:String(x.tip||"")})):[];
   if(ws.length!==words.length)ws=cmpSpeech(expected,o.heard||"").words.map(x=>({w:x.w,ok:x.ok,tip:""}));
   return{heard:String(o.heard||""),score:Math.max(0,Math.min(100,Math.round(Number(o.score)||0))),words:ws,feedback:String(o.feedback||"")};
+}
+async function evalSpeech(expected,b64,lg){
+  if(!localStorage.getItem("groqkey"))return evalSpeechGemini(expected,b64,lg);
+  const heard=await groqTranscribe(b64,lg),words=String(expected).split(/\s+/).filter(Boolean);
+  const prompt="Jesteś dokładnym lektorem wymowy języka "+lg.n+". Uczeń miał przeczytać: "+JSON.stringify(expected)+". Rozpoznana przez system mowy transkrypcja: "+JSON.stringify(heard)+". Oceń zgodność wypowiedzianych słów z tekstem, poprawność językową i prawdopodobne pomyłki wymowy wynikające z rozpoznania. Nie oceniaj akcentu ani cech głosu, których nie da się ustalić z transkrypcji. Zwróć JSON: {\\"heard\\":\\"transkrypcja\\",\\"score\\":0-100,\\"words\\":[{\\"w\\":\\"oczekiwane słowo\\",\\"ok\\":true,\\"tip\\":\\"krótka wskazówka po polsku, jeśli słowo rozpoznano błędnie\\"}],\\"feedback\\":\\"1-2 zdania po polsku\\"}. Dokładnie jeden wpis w words na każde oczekiwane słowo, w tej samej kolejności. Jeśli transkrypcja jest pusta, daj score 0 i wyjaśnij to w feedback.";
+  const o=await groqCall(prompt,true,"","openai/gpt-oss-120b");
+  let ws=Array.isArray(o.words)?o.words.map(x=>({w:String(x.w||""),ok:!!x.ok,tip:String(x.tip||"")})):[];
+  if(ws.length!==words.length)ws=cmpSpeech(expected,heard).words.map(x=>({w:x.w,ok:x.ok,tip:""}));
+  return{heard,score:Math.max(0,Math.min(100,Math.round(Number(o.score)||0))),words:ws,feedback:String(o.feedback||"")};
 }
 function micErr(e){
   if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))return"Brak zgody na mikrofon. Na iPhonie: Ustawienia → Safari → Mikrofon → Zezwól (albo dotknij „aA” przy adresie → Ustawienia witryny).";
@@ -1531,12 +1555,13 @@ function answerCall(){
 async function callTurn(inp){
   const C=S.call,lg=myLang();C.phase="eval";render(true);
   const elapsed=Math.round((Date.now()-C.t0)/1000);C.turn++;
-  const hist=C.msgs.map(m=>(m.role==="ai"?"Rozmówca: ":"Uczeń: ")+m.text).join("\n");
-  const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\n"+hist+"\n\nUczeń właśnie odpowiedział ("+(inp.audio?"nagranie audio":"tekst: "+inp.text)+"). Oceń jego odpowiedź i poprowadź rozmowę dalej (przy odpowiedzi tekstowej ignoruj brak znaków diakrytycznych, wielkich liter i interpunkcji — uczeń nie ma ich na klawiaturze). Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność, zrozumienie i wymowa; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\"understanding\":0-100,\"strengths\":\"po polsku\",\"improve\":\"po polsku\"}. Zwróć JSON: {\"heard\":\"\",\"fits\":true,\"score\":0,\"fix\":\"\",\"reply\":\"\",\"reply_pl\":\"\",\"end\":false,\"summary\":{}}";
-  const parts=[{text:txt}];if(inp.audio)parts.push({inlineData:{mimeType:"audio/wav",data:inp.audio}});
+  const hist=C.msgs.map(m=>(m.role==="ai"?"Rozmówca: ":"Uczeń: ")+m.text).join("\\n");
   try{
-    const o=await aiCall([{role:"user",parts}],true);
-    C.msgs.push({role:"me",text:String(o.heard||inp.text||"(nie rozpoznano)"),fix:String(o.fix||""),score:Math.max(0,Math.min(100,Number(o.score)||0)),fits:!!o.fits});
+    let heardInput=inp.text||"";
+    if(inp.audio)heardInput=await groqTranscribe(inp.audio,lg);
+    const txt="Prowadzisz krótką rozmowę telefoniczną w języku "+lg.n+" jako "+C.caller+" — mów naturalnie i poprawnie gramatycznie, jak rodzimy użytkownik, bez sztucznych zdań. Scenariusz: "+C.scenario+". Dotychczasowa rozmowa:\\n"+hist+"\\n\\nUczeń właśnie odpowiedział: "+(inp.audio?"nagranie, rozpoznana transkrypcja: "+heardInput:"tekst: "+heardInput)+". Oceń odpowiedź i poprowadź rozmowę dalej. Ignoruj brak znaków diakrytycznych, wielkich liter i interpunkcji. Oceniaj sens, poprawność i rozpoznawalność wypowiedzi na podstawie transkrypcji; nie oceniaj akcentu, którego nie da się ustalić z tekstu. Pola: heard = transkrypcja odpowiedzi ucznia; fits = czy odpowiedź sensownie reaguje na ostatnią kwestię rozmówcy; score 0-100 = poprawność i zrozumienie; fix = jeśli są błędy: poprawna wersja zdania i krótkie wyjaśnienie po polsku, inaczej pusty tekst; reply = kolejna kwestia rozmówcy w języku "+lg.n+" (krótka, prosta; jeśli uczeń nie zrozumiał, powtórz prościej); reply_pl = tłumaczenie; end = true gdy to ostatnia tura (to tura "+C.turn+" z maksymalnie 5, upłynęło "+elapsed+" s z około 60) — wtedy reply to pożegnanie; summary (tylko gdy end=true) = {\\"understanding\\":0-100,\\"strengths\\":\\"po polsku\\",\\"improve\\":\\"po polsku\\"}. Zwróć JSON: {\\"heard\\":\\"\\",\\"fits\\":true,\\"score\\":0,\\"fix\\":\\"\\",\\"reply\\":\\"\\",\\"reply_pl\\":\\"\\",\\"end\\":false,\\"summary\\":{}}";
+    const o=await aiRole("conversation",txt);
+    C.msgs.push({role:"me",text:String(o.heard||heardInput||"(nie rozpoznano)"),fix:String(o.fix||""),score:Math.max(0,Math.min(100,Number(o.score)||0)),fits:!!o.fits});
     C.msgs.push({role:"ai",text:String(o.reply||""),pl:String(o.reply_pl||"")});
     if(o.end||C.turn>=5||elapsed>=80){C.summary=o.summary||{};C.phase="end";clearInterval(callTimer);sfx("hang");speakText(String(o.reply||""));saveCall()}
     else{C.phase="talk";C.typed=false;sfx("ok");speakText(String(o.reply||""))}
