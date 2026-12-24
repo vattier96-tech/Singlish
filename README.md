@@ -6,9 +6,9 @@ Cała aplikacja to **jeden samodzielny plik** `index.html` (HTML + CSS + JS, baz
 ## Struktura repozytorium
 
 ```
-index.html          # działająca strona (aktualnie v21) – publikowana na GitHub Pages
+index.html          # działająca strona (aktualnie v22) – publikowana na GitHub Pages
 public/audio/       # paczka dźwięków (WAV) + INSTRUKCJA.txt
-tests/t21.mjs       # test dymny (smoke test) wersji v21 na atrapie DOM
+tests/smoke.mjs     # test dymny uruchamiający kod prosto z index.html (atrapa DOM)
 ```
 
 ## Zasady, żeby nie wracał bałagan
@@ -16,3 +16,11 @@ tests/t21.mjs       # test dymny (smoke test) wersji v21 na atrapie DOM
 - Edytujemy bezpośrednio `index.html` – nie trzymamy w repo kopii `base_vXX.html`, `plik (1).js` itp.
 - Starsze wersje zawsze można odzyskać z historii Git (`git log`, `git checkout <commit> -- <plik>`).
 - Jeśli potrzebny jest jeden aktualny test, nadpisujemy `tests/` zamiast dodawać kolejne numerowane kopie.
+
+## Testy
+
+```
+npm test
+```
+
+Test uruchamia się też automatycznie na GitHubie przy każdym pushu i pull requeście.
