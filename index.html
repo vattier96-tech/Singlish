@@ -135,6 +135,7 @@ body.course .unit{background:linear-gradient(135deg,#d97706,#059669)}
 @keyframes cwpop{from{transform:translateY(-10px) scale(.95);opacity:0}to{transform:none;opacity:1}}
 .ringing{animation:ringshake .5s infinite}
 @keyframes ringshake{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.tip{position:fixed;z-index:999;max-width:260px;background:#1c1b3a;color:#fff;border:1px solid #8b5cf6;border-radius:12px;padding:8px 12px;font-size:16px;font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -1126,6 +1127,29 @@ function lesWrong(ex){
   const L=S.les;L.hearts--;L.mistakes++;noteWrong(ex);
   if(!ex.retry){L.queue.push({...ex,retry:true,id:ex.id+"r"});L.total++}
 }
+/* Podpowiedzi w pytaniach kursu: dotknij słowa -> PL ↔ język kursu */
+const promptHtml=txt=>String(txt).split(/(\s+)/).map(part=>{const core=part.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu,"");if(!/\p{L}/u.test(core))return esc(part);const i=part.indexOf(core);return esc(part.slice(0,i))+'<span class="w" data-act="tip" data-w="'+esc(core)+'">'+esc(core)+'</span>'+esc(part.slice(i+core.length))}).join("");
+const tipCache=new Map();
+function promptTips(ex){
+  const lg=myLang(),key=myCode()+"|"+ex.prompt+"|"+ex.answer;
+  if(!tipCache.has(key)){
+    const job=ai("Uczeń z Polski uczy się języka "+lg.g+" i rozwiązuje ćwiczenie. Treść pytania: "+JSON.stringify(ex.prompt)+". Poprawna odpowiedź: "+JSON.stringify(ex.answer)+". Dla KAŻDEGO słowa z treści pytania podaj krótką podpowiedź w kontekście tego zdania: słowo polskie -> jego odpowiednik w języku "+lg.n+", słowo w języku "+lg.n+" -> polskie znaczenie. Jeśli pytanie sprawdza znaczenie właśnie tego jednego słowa lub zwrotu i podpowiedź byłaby gotową odpowiedzią, wpisz pusty tekst. Zwróć JSON: {\"words\":[{\"w\":\"słowo dokładnie z pytania\",\"t\":\"podpowiedź\"}]}").then(o=>new Map((o.words||[]).filter(x=>x&&x.w).map(x=>[norm(x.w),String(x.t||"")])));
+    job.catch(()=>tipCache.delete(key));
+    tipCache.set(key,job);
+  }
+  return tipCache.get(key);
+}
+const hideTip=()=>document.querySelectorAll(".tip").forEach(x=>x.remove());
+async function showTip(node){
+  const ex=S.les.queue[S.les.i],tip=document.createElement("div");tip.className="tip";document.body.appendChild(tip);
+  const place=text=>{tip.textContent=text;const r=node.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left+r.width/2-tip.offsetWidth/2))+"px";tip.style.top=(r.top>tip.offsetHeight+12?r.top-tip.offsetHeight-8:r.bottom+8)+"px"};
+  place("Tłumaczę…");
+  try{const m=await promptTips(ex);if(tip.isConnected&&node.isConnected)place(m.get(norm(node.dataset.w))||"🤫 To musisz wiedzieć sam!");else tip.remove()}
+  catch(e){if(tip.isConnected)place(e.message)}
+}
+document.addEventListener("click",hideTip,true);
+document.addEventListener("scroll",hideTip,{capture:true,passive:true});
+
 function lessonView(){
   const L=S.les;
   const head=pct=>'<div class="lh"><button class="btn sec sm" data-act="lesClose">✕</button><div class="lbar"><i style="width:'+pct+'%"></i></div><button class="btn sec sm" data-act="lesTeach">📖</button><button class="btn sec sm" data-act="snd">'+(SND?"🔊":"🔇")+'</button><div class="hearts">❤️ '+(L.hearts==null?5:L.hearts)+'</div></div>';
@@ -1140,13 +1164,13 @@ function lessonView(){
   const ex=L.queue[L.i],st=L.st,chk=L.checked,rs=L.res||{};
   let body="";
   if(ex.type==="choice"){
-    body='<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>'+ex.options.map((o,i)=>'<button class="opt '+(st.pick===i?"sel ":"")+(chk&&i===ex.ci?"good ":"")+(chk&&st.pick===i&&!rs.ok?"badx":"")+'" data-act="lesPick" data-id="'+i+'" '+(chk?"disabled":"")+'>'+esc(o)+'</button>').join("");
+    body='<div class="big" style="font-size:22px;margin-bottom:18px">'+promptHtml(ex.prompt)+'</div>'+ex.options.map((o,i)=>'<button class="opt '+(st.pick===i?"sel ":"")+(chk&&i===ex.ci?"good ":"")+(chk&&st.pick===i&&!rs.ok?"badx":"")+'" data-act="lesPick" data-id="'+i+'" '+(chk?"disabled":"")+'>'+esc(o)+'</button>').join("");
   }else if(ex.type==="tiles"){
     const bank=ex.tiles.map((t,i)=>({t,i})).filter(x=>!st.built.includes(x.i));
-    body='<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div><div class="tarea">'+st.built.map((i,p)=>'<button class="tk" data-act="lesUntile" data-id="'+p+'" '+(chk?"disabled":"")+'>'+esc(ex.tiles[i])+'</button>').join("")+'</div><div class="tarea" style="border:0">'+bank.map(x=>'<button class="tk" data-act="lesTile" data-id="'+x.i+'" '+(chk?"disabled":"")+'>'+esc(x.t)+'</button>').join("")+'</div>';
+    body='<div class="big" style="font-size:22px;margin-bottom:18px">'+promptHtml(ex.prompt)+'</div><div class="tarea">'+st.built.map((i,p)=>'<button class="tk" data-act="lesUntile" data-id="'+p+'" '+(chk?"disabled":"")+'>'+esc(ex.tiles[i])+'</button>').join("")+'</div><div class="tarea" style="border:0">'+bank.map(x=>'<button class="tk" data-act="lesTile" data-id="'+x.i+'" '+(chk?"disabled":"")+'>'+esc(x.t)+'</button>').join("")+'</div>';
   }else if(ex.type==="type"||ex.type==="listen"){
     const lis=ex.type==="listen";
-    body=(lis?'<div style="text-align:center;margin-bottom:16px">'+mascotHtml("talk",90)+'<div class="row" style="margin-top:8px"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+esc(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>'+(chk?'':charTiles(ex.answer,ex.alt));
+    body=(lis?'<div style="text-align:center;margin-bottom:16px">'+mascotHtml("talk",90)+'<div class="row" style="margin-top:8px"><button class="btn" data-act="speak" data-id="0">🔊 Posłuchaj</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut" style="margin-top:12px">Wpisz to, co słyszysz</div></div>':'<div class="big" style="font-size:22px;margin-bottom:18px">'+promptHtml(ex.prompt)+'</div>')+'<textarea id="lin" '+(chk?"disabled":"")+' style="min-height:90px;font-size:18px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wpisz odpowiedź...">'+esc(chk?st.val:"")+'</textarea>'+(chk?'':charTiles(ex.answer,ex.alt));
   }else if(ex.type==="speak"){
     body='<div class="big" style="font-size:22px;margin-bottom:12px">Powiedz na głos:</div><div class="card glow" style="font-size:22px;line-height:1.7">'+wordsHtml(ex.answer)+'</div><div class="row nw" style="margin:12px 0"><button class="btn sec" data-act="speak" data-id="0">🔊 Posłuchaj wzoru</button><button class="btn sec" data-act="speak" data-id="1">🐢 Wolniej</button></div><div class="mut">Dotknij słowa, żeby zobaczyć, jak je wymówić.</div>'+(st.sp?speechResultHtml(st.sp):'');
   }else if(ex.type==="match"){
@@ -2130,6 +2154,7 @@ document.addEventListener("click",async e=>{
       case"speak":{if(el.dataset.t!=null&&S.pron)speakText(S.pron.lines[Number(el.dataset.t)],{slow:id==="1"});else speakEx(id==="1");break}
       case"sayw":speakText(el.dataset.w,{slow:!!el.dataset.slow});break;
       case"wordp":await wordSheet(el.dataset.w);break;
+      case"tip":await showTip(el);break;
       case"mic":await micToggle(el.dataset.k,el.dataset.id);break;
       case"voiceTest":speakText(S.pron&&S.pron.lines[0]?S.pron.lines[0]:"Hello, this is a test.");break;
       case"snd":stopSnd();render(true);break;
