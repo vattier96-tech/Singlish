@@ -6,7 +6,7 @@ Cała aplikacja to **jeden samodzielny plik** `index.html` (HTML + CSS + JS, baz
 ## Struktura repozytorium
 
 ```
-index.html          # działająca strona (aktualnie v22) – publikowana na GitHub Pages
+index.html          # działająca strona (aktualnie v23) – publikowana na GitHub Pages
 public/audio/       # paczka dźwięków (WAV) + INSTRUKCJA.txt
 tests/smoke.mjs     # test dymny: ładuje index.html na atrapie DOM (node tests/smoke.mjs)
 ```

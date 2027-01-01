@@ -47,6 +47,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  // Baltazar's quiz: 4 questions built from the stage material
  const q=buildQuiz({teach:[{words:[["dog","pies"],["cat","kot"],["house","dom"],["tree","drzewo"]].map(([w,pl])=>({w,pl})),examples:[]}],base:[]});
  if(q.length!==4||q.some(x=>x.options[x.ci]!==x.answer))throw new Error("quiz");
+ // tapping any rooster makes a sound; idle clucking runs and can be switched off
+ for(const act of ["crow","balTap","chromTap","gdak"])if(!src.includes('case"'+act+'":'))throw new Error("no handler "+act);
+ coopTick();
  // menu: student home -> jingle plays once
  S.role="student";S.page="home";menuLast=0;render(true);await sleep(20);
  if(!MENU)throw new Error("menu music not started in student home");
@@ -67,6 +70,6 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  stopSnd();
  // teacher: no music
  S.role="teacher";menuLast=0;render(true);if(MENU)throw new Error("teacher no music");
- console.log("V22 OK");
+ console.log("V23 OK");process.exit(0);
 })().catch(e=>{console.log("ERR",e.stack.split("\\n").slice(0,5).join("\\n"));process.exit(1)});
 `);
